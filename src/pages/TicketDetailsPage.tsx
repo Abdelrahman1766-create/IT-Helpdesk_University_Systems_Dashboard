@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, MessageSquarePlus } from 'lucide-react'
+import { ArchiveRestore, ArrowLeft, MessageSquarePlus } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { AnimatedPage } from '../components/AnimatedPage'
 import { Badge } from '../components/Badge'
@@ -7,27 +7,37 @@ import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { Select } from '../components/Select'
 import { useTicketStore } from '../hooks/useTicketStore'
-import type { TicketStatus } from '../types/ticket'
-import { categoryLabels, formatDate, ticketStatusOptions } from '../utils/labels'
+import { ticketStatusOptions } from '../utils/labels'
+import { CategoryTag } from '../components/CategoryTag'
+import { useLocale } from '../hooks/useLocale'
+import { LocalizedDate } from '../components/LocalizedDate'
+import { requesterLabel } from '../data/workspaceMessages'
 
 export const TicketDetailsPage = () => {
+  const { t, locale } = useLocale()
   const { ticketId } = useParams()
-  const { tickets, changeStatus, addNote } = useTicketStore()
+  const { tickets, allTickets, changeStatus, addNote, workspace, locked, setDataMode, bulkChange, revision } = useTicketStore()
   const [noteText, setNoteText] = useState('')
+  const [message, setMessage] = useState<'notes.saved' | 'tickets.statusSaved' | null>(null)
 
-  const ticket = useMemo(
-    () => tickets.find((currentTicket) => currentTicket.id === ticketId),
+  const matches = useMemo(
+    () => tickets.filter((currentTicket) => currentTicket.id === ticketId || currentTicket.reference === ticketId),
     [ticketId, tickets],
   )
+  const ticket = matches.length === 1 ? matches[0] : undefined
+
+  if (matches.length > 1) return <AnimatedPage><section className="empty-state"><h2>{t('tickets.ambiguous')}</h2><p>{t('tickets.ambiguousBody')}</p>{matches.map((item) => <Link key={item.id} to={`/tickets/${item.id}`}><bdi dir="ltr">{item.reference}</bdi> · <bdi>{item.title}</bdi></Link>)}</section></AnimatedPage>
 
   if (!ticket) {
+    const otherTicket = allTickets.find((item) => item.id === ticketId || item.reference === ticketId)
+    if (otherTicket) return <AnimatedPage><section className="empty-state"><h2>{t('tickets.otherDataset')}</h2><Button disabled={locked} onClick={() => setDataMode(otherTicket.origin === 'demo' ? 'demo' : 'live', locale)}>{t(otherTicket.origin === 'demo' ? 'tickets.openDemo' : 'tickets.openWorking')}</Button></section></AnimatedPage>
     return (
       <AnimatedPage>
         <Card className="empty-state">
-          <h2>Заявка не найдена</h2>
-          <p>Возможно, она была удалена или ссылка устарела.</p>
+          <h2>{t('tickets.notFound')}</h2>
+          <p>{t('tickets.notFoundBody')}</p>
           <Link className="button button-primary button-md" to="/tickets">
-            Вернуться к списку
+            {t('tickets.back')}
           </Link>
         </Card>
       </AnimatedPage>
@@ -36,61 +46,66 @@ export const TicketDetailsPage = () => {
 
   const handleAddNote = () => {
     if (!noteText.trim()) return
-    addNote(ticket.id, noteText.trim())
-    setNoteText('')
+    if (addNote(ticket.id, noteText, 'operator').ok) {
+      setNoteText('')
+      setMessage('notes.saved')
+    }
   }
 
   return (
     <AnimatedPage>
       <Link className="back-link" to="/tickets">
-        <ArrowLeft size={18} />
-        Назад к заявкам
+        <ArrowLeft size={18} className="directional-icon" />
+        {t('tickets.back')}
       </Link>
+
+      {ticket.archivedAt && <section className="archive-notice"><div><strong>{t('archive.archived')}</strong><LocalizedDate value={ticket.archivedAt} /></div><Button variant="secondary" disabled={locked} icon={<ArchiveRestore size={18} />} onClick={() => bulkChange([ticket.id], { kind: 'restore' }, revision)}>{t('archive.restore')}</Button></section>}
 
       <section className="details-grid">
         <Card animated className="details-main">
           <div className="details-header">
             <div>
-              <span className="eyebrow">{ticket.id}</span>
-              <h2>{ticket.title}</h2>
+              <span className="eyebrow"><bdi>{ticket.reference}</bdi></span>
+              <h2 dir="auto">{ticket.title}</h2>
             </div>
             <div className="details-badges">
               <Badge type="priority" value={ticket.priority} />
               <Badge type="status" value={ticket.status} />
             </div>
           </div>
-          <p className="details-description">{ticket.description}</p>
+          <p className="details-description" dir="auto">{ticket.description}</p>
           <div className="info-grid">
             <div>
-              <span>Имя заявителя</span>
-              <strong>{ticket.requesterName}</strong>
+              <span>{workspace ? requesterLabel(workspace.templateId, t) : t('field.requester')}</span>
+              <strong><bdi>{ticket.requesterName}</bdi></strong>
             </div>
             <div>
-              <span>Отдел</span>
-              <strong>{ticket.department}</strong>
+              <span>{t('field.department')}</span>
+              <strong><bdi>{ticket.department}</bdi></strong>
             </div>
             <div>
-              <span>Категория</span>
-              <strong>{categoryLabels[ticket.category]}</strong>
+              <span>{t('field.category')}</span>
+              <strong><CategoryTag id={ticket.category} /></strong>
             </div>
             <div>
-              <span>Создана</span>
-              <strong>{formatDate(ticket.createdAt)}</strong>
+              <span>{t('field.created')}</span>
+              <strong><LocalizedDate value={ticket.createdAt} /></strong>
             </div>
             <div>
-              <span>Обновлена</span>
-              <strong>{formatDate(ticket.updatedAt)}</strong>
+              <span>{t('field.updated')}</span>
+              <strong><LocalizedDate value={ticket.updatedAt} /></strong>
             </div>
           </div>
         </Card>
 
         <Card animated className="details-side">
-          <h3>Изменить статус</h3>
+          <h3>{t('tickets.changeStatus')}</h3>
           <Select
-            label="Статус"
+            label={t('field.status')}
             value={ticket.status}
-            onChange={(event) => changeStatus(ticket.id, event.target.value as TicketStatus)}
-            options={ticketStatusOptions}
+            onValueChange={(status) => { if (changeStatus(ticket.id, status).ok) setMessage('tickets.statusSaved') }}
+            disabled={locked}
+            options={ticketStatusOptions(t)}
           />
         </Card>
       </section>
@@ -98,32 +113,37 @@ export const TicketDetailsPage = () => {
       <Card animated className="notes-card">
         <div className="panel-header">
           <div>
-            <span className="eyebrow">Локальные комментарии</span>
-            <h2>Заметки по заявке</h2>
+            <span className="eyebrow">{t('notes.local')}</span>
+            <h2>{t('notes.title')}</h2>
           </div>
         </div>
         <div className="note-composer">
+          <label className="field-label" htmlFor="ticket-note">{t('notes.new')}</label>
           <textarea
+            id="ticket-note"
+            maxLength={5000}
+            dir="auto"
             className="field-control textarea"
             value={noteText}
             onChange={(event) => setNoteText(event.target.value)}
-            placeholder="Добавьте комментарий о диагностике, решении или следующем шаге"
+            placeholder={t('notes.placeholder')}
           />
-          <Button type="button" onClick={handleAddNote} icon={<MessageSquarePlus size={18} />}>
-            Добавить заметку
+          <Button type="button" disabled={locked || !noteText.trim()} onClick={handleAddNote} icon={<MessageSquarePlus size={18} />}>
+            {t('notes.add')}
           </Button>
         </div>
+        <p className="inline-success" role="status">{message ? t(message) : ''}</p>
         <div className="notes-list">
           {ticket.notes.length === 0 ? (
-            <p className="muted">Пока нет заметок. Добавьте первую запись по этой заявке.</p>
+            <p className="muted">{t('notes.empty')}</p>
           ) : (
             ticket.notes.map((note) => (
               <div className="note-item" key={note.id}>
                 <div>
-                  <strong>{note.author}</strong>
-                  <span>{formatDate(note.createdAt)}</span>
+                  <strong><bdi>{note.author === 'operator' ? t('notes.operator') : note.author}</bdi></strong>
+                  <span><LocalizedDate value={note.createdAt} /></span>
                 </div>
-                <p>{note.text}</p>
+                <p dir="auto">{note.text}</p>
               </div>
             ))
           )}

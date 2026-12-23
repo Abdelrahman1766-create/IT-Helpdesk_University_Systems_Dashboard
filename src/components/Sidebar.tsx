@@ -1,38 +1,74 @@
 import {
   BarChart3,
   ClipboardList,
+  DatabaseBackup,
   Home,
   LayoutDashboard,
   PlusCircle,
   Settings,
   X,
 } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { Button } from './Button'
+import { useLocale } from '../hooks/useLocale'
+import { useEffect, useRef } from 'react'
+import { useTicketStore } from '../hooks/useTicketStore'
 
 const navItems = [
-  { to: '/', label: 'Главная', icon: Home },
-  { to: '/dashboard', label: 'Панель управления', icon: LayoutDashboard },
-  { to: '/tickets', label: 'Заявки', icon: ClipboardList },
-  { to: '/tickets/new', label: 'Создать заявку', icon: PlusCircle },
-  { to: '/settings', label: 'Настройки', icon: Settings },
-]
+  { to: '/', label: 'nav.home', icon: Home },
+  { to: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard },
+  { to: '/tickets', label: 'nav.tickets', icon: ClipboardList },
+  { to: '/tickets/new', label: 'nav.create', icon: PlusCircle },
+  { to: '/data', label: 'data.nav', icon: DatabaseBackup },
+  { to: '/settings', label: 'nav.settings', icon: Settings },
+] as const
 
 interface SidebarProps {
   isOpen: boolean
   onClose: () => void
+  isMobile: boolean
 }
 
-export const Sidebar = ({ isOpen, onClose }: SidebarProps) => (
+export const Sidebar = ({ isOpen, onClose, isMobile }: SidebarProps) => {
+  const { t } = useLocale()
+  const { workspace } = useTicketStore()
+  const location = useLocation()
+  const sidebar = useRef<HTMLElement>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    if (!isMobile || !isOpen) return
+    const previous = document.getElementById('mobile-menu-trigger')
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const focusable = () => Array.from(sidebar.current?.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)') ?? []).filter((element) => element.getClientRects().length > 0)
+    focusable()[0]?.focus()
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); return }
+      if (event.key !== 'Tab') return
+      const items = focusable()
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+    }
+    document.addEventListener('keydown', keydown)
+    return () => {
+      document.removeEventListener('keydown', keydown)
+      document.body.style.overflow = overflow
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
+    }
+  }, [isMobile, isOpen])
+  return (
   <>
-    <aside className={isOpen ? 'sidebar sidebar-open' : 'sidebar'}>
+    <aside ref={sidebar} id="main-navigation" className={isOpen ? 'sidebar sidebar-open' : 'sidebar'} inert={isMobile && !isOpen} role={isMobile ? 'dialog' : undefined} aria-modal={isMobile && isOpen ? true : undefined} aria-label={t('nav.navigation')}>
       <div className="sidebar-header">
         <div className="brand-mark">
           <BarChart3 size={22} />
         </div>
         <div>
-          <strong>IT Helpdesk</strong>
-          <span>University Systems</span>
+          <strong>{t('app.brand')}</strong>
+          <span><bdi>{workspace?.workspaceName ?? t('nav.workspace')}</bdi></span>
         </div>
         <Button
           type="button"
@@ -40,25 +76,26 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => (
           className="sidebar-close"
           onClick={onClose}
           icon={<X size={18} />}
-          title="Закрыть меню"
+          title={t('nav.closeMenu')}
         />
       </div>
 
-      <nav className="sidebar-nav" aria-label="Основная навигация">
+      <nav className="sidebar-nav" aria-label={t('nav.main')}>
         {navItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
-            end={item.to === '/'}
+            end={item.to !== '/tickets' || location.pathname === '/tickets/new'}
             onClick={onClose}
-            className={({ isActive }) => (isActive ? 'nav-link nav-link-active' : 'nav-link')}
+            className={({ isActive }) => (isActive && !(item.to === '/tickets' && location.pathname === '/tickets/new') ? 'nav-link nav-link-active' : 'nav-link')}
           >
             <item.icon size={19} />
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
           </NavLink>
         ))}
       </nav>
     </aside>
-    {isOpen && <button className="sidebar-backdrop" onClick={onClose} aria-label="Закрыть меню" />}
+    {isMobile && isOpen && <button className="sidebar-backdrop" onClick={onClose} tabIndex={-1} aria-hidden="true" />}
   </>
 )
+}

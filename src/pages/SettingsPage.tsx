@@ -5,28 +5,47 @@ import { Card } from '../components/Card'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useAppTheme } from '../hooks/useAppTheme'
 import { useTicketStore } from '../hooks/useTicketStore'
+import { WorkspaceForm } from '../components/WorkspaceForm'
+import { useLocale } from '../hooks/useLocale'
+import { useState } from 'react'
+import { ConfirmDialog } from '../components/ConfirmDialog'
+import { CatalogManager } from '../components/CatalogManager'
+import { createProfessionalDemo } from '../data/professionalDemo'
 
 export const SettingsPage = () => {
+  const { t, locale } = useLocale()
   const { theme } = useAppTheme()
-  const { resetTickets } = useTicketStore()
+  const { resetDemo, locked, workspace, allTickets, revision } = useTicketStore()
+  const [demoSaved, setDemoSaved] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const restoreDemo = async () => {
+    if (!workspace || busy) return
+    setConfirmReset(false); setBusy(true); setDemoSaved(false); setLoadFailed(false)
+    try { setDemoSaved(resetDemo(locale, await createProfessionalDemo(workspace.templateId, locale, allTickets), revision).ok) }
+    catch { setLoadFailed(true) }
+    finally { setBusy(false) }
+  }
 
   const handleResetTickets = () => {
-    const confirmed = window.confirm('Восстановить демо-заявки? Текущий список будет заменён.')
-
-    if (confirmed) {
-      resetTickets()
-    }
+    setConfirmReset(true)
   }
 
   return (
     <AnimatedPage>
+      <ConfirmDialog open={confirmReset} title={t('settings.resetDemoTitle')} body={t('settings.resetConfirm')} confirmLabel={t('settings.resetDemo')} onCancel={() => setConfirmReset(false)} onConfirm={() => void restoreDemo()} />
+      {loadFailed && <p role="alert" className="field-error">{t('data.error.malformed')}</p>}
+      <section className="workspace-settings">
+        <div className="section-heading"><span className="eyebrow">{t('settings.organization')}</span><h2>{t('nav.workspace')}</h2></div>
+        <WorkspaceForm />
+      </section>
       <section className="settings-grid">
         <Card animated className="settings-card">
           <div className="settings-icon">{theme === 'dark' ? <Moon size={22} /> : <Sun size={22} />}</div>
           <div>
-            <span className="eyebrow">Внешний вид</span>
-            <h2>Настройки темы</h2>
-            <p>Выбранный режим сохраняется в LocalStorage и применяется при следующем запуске.</p>
+            <span className="eyebrow">{t('settings.appearance')}</span>
+            <h2>{t('settings.theme')}</h2>
           </div>
           <ThemeToggle />
         </Card>
@@ -36,12 +55,9 @@ export const SettingsPage = () => {
             <Info size={22} />
           </div>
           <div>
-            <span className="eyebrow">О приложении</span>
-            <h2>IT Helpdesk Dashboard</h2>
-            <p>
-              React + Vite + TypeScript приложение для управления обращениями,
-              системными заявками, статусами, приоритетами и комментариями без backend.
-            </p>
+            <span className="eyebrow">{t('settings.about')}</span>
+            <h2>{t('app.title')}</h2>
+            <p>{t('settings.version')}</p><h3>{t('settings.timezone')}</h3><p>{t('settings.timezonePolicy')}</p>
           </div>
         </Card>
 
@@ -50,23 +66,22 @@ export const SettingsPage = () => {
             <DatabaseBackup size={22} />
           </div>
           <div>
-            <span className="eyebrow">Демо-данные</span>
-            <h2>Восстановить заявки</h2>
-            <p>
-              Верните стартовый набор заявок, если хотите заново показать сценарии
-              поиска, фильтрации и смены статусов.
-            </p>
+            <span className="eyebrow">{t('settings.demo')}</span>
+            <h2>{t('settings.resetDemoTitle')}</h2>
           </div>
           <Button
             type="button"
             variant="secondary"
             className="settings-action"
             onClick={handleResetTickets}
+            disabled={locked || busy}
           >
-            Восстановить демо
+            {t(busy ? 'data.processing' : 'settings.resetDemo')}
           </Button>
         </Card>
       </section>
+      <p className="inline-success" role="status">{demoSaved ? t('settings.demoSaved') : ''}</p>
+      <CatalogManager />
     </AnimatedPage>
   )
 }

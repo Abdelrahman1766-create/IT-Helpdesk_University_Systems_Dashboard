@@ -1,15 +1,19 @@
 import { Link } from 'react-router-dom'
 import { AnimatedPage } from '../components/AnimatedPage'
+import { useLocale } from '../hooks/useLocale'
 import { Card } from '../components/Card'
 
-export const NotFoundPage = () => (
+export const NotFoundPage = () => {
+  const { t } = useLocale()
+  return (
   <AnimatedPage>
     <Card className="empty-state">
-      <h2>Страница не найдена</h2>
-      <p>Проверьте адрес или вернитесь на панель управления.</p>
+      <h2>{t('notFound.title')}</h2>
+      <p>{t('notFound.body')}</p>
       <Link className="button button-primary button-md" to="/dashboard">
-        Открыть панель
+        {t('landing.open')}
       </Link>
     </Card>
   </AnimatedPage>
 )
+}

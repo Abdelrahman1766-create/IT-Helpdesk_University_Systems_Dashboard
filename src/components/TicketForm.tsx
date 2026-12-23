@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Send } from 'lucide-react'
-import type {
-  TicketCategory,
-  TicketFormValues,
-  TicketPriority,
-  TicketStatus,
-} from '../types/ticket'
-import { ticketCategoryOptions, ticketPriorityOptions, ticketStatusOptions } from '../utils/labels'
+import type { TicketFormValues } from '../types/ticket'
+import { ticketPriorityOptions, ticketStatusOptions, workspaceCategoryOptions, workspaceDepartmentOptions } from '../utils/labels'
+import { validateTicket, type TicketErrors } from '../domain/tickets'
+import { requesterLabel } from '../data/workspaceMessages'
+import { useLocale } from '../hooks/useLocale'
+import { useTicketStore } from '../hooks/useTicketStore'
 import { Button } from './Button'
 import { Input } from './Input'
 import { Select } from './Select'
@@ -22,116 +21,130 @@ const initialValues: TicketFormValues = {
 }
 
 interface TicketFormProps {
-  onSubmit: (values: TicketFormValues) => void
+  onSubmit: (values: TicketFormValues) => boolean
 }
 
 export const TicketForm = ({ onSubmit }: TicketFormProps) => {
-  const [values, setValues] = useState<TicketFormValues>(initialValues)
-  const [errors, setErrors] = useState<Partial<Record<keyof TicketFormValues, string>>>({})
+  const { t } = useLocale()
+  const { workspace, allTickets, locked, dataMode } = useTicketStore()
+  const categories = workspace ? workspaceCategoryOptions(workspace, allTickets, t) : []
+  const defaults = { ...initialValues, category: categories[0]?.value ?? 'other' }
+  const [values, setValues] = useState<TicketFormValues>(defaults)
+  const [errors, setErrors] = useState<TicketErrors>({})
+  const errorText = (field: keyof TicketFormValues) => {
+    const code = errors[field]
+    return code ? t(`validation.${code}`) : undefined
+  }
+  const departmentOptions = workspace ? workspaceDepartmentOptions(workspace, allTickets, t) : []
+  const departments = workspace ? [...new Set([
+    ...departmentOptions.map((item) => item.label),
+    ...allTickets.map((ticket) => ticket.department),
+  ])] : []
 
-  const updateValue = (field: keyof TicketFormValues, value: string) => {
+  const updateValue = <K extends keyof TicketFormValues>(field: K, value: TicketFormValues[K]) => {
     setValues((current) => ({ ...current, [field]: value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
-  }
-
-  const validate = () => {
-    const nextErrors: Partial<Record<keyof TicketFormValues, string>> = {}
-
-    if (values.requesterName.trim().length < 2) {
-      nextErrors.requesterName = 'Укажите имя заявителя'
-    }
-
-    if (values.department.trim().length < 2) {
-      nextErrors.department = 'Укажите отдел'
-    }
-
-    if (values.title.trim().length < 5) {
-      nextErrors.title = 'Название должно быть понятным'
-    }
-
-    if (values.description.trim().length < 12) {
-      nextErrors.description = 'Добавьте подробное описание проблемы'
-    }
-
-    setErrors(nextErrors)
-    return Object.keys(nextErrors).length === 0
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (!validate()) return
-
-    onSubmit({
-      ...values,
-      requesterName: values.requesterName.trim(),
-      department: values.department.trim(),
-      title: values.title.trim(),
-      description: values.description.trim(),
-    })
-    setValues(initialValues)
+    const nextErrors = validateTicket(values, categories.map((item) => item.value))
+    setErrors(nextErrors)
+    const firstError = Object.keys(nextErrors)[0]
+    if (firstError) {
+      const field = event.currentTarget.elements.namedItem(firstError)
+      if (field instanceof HTMLElement) field.focus()
+      return
+    }
+    const departmentId = departmentOptions.find((option) => option.label === values.department)?.value
+    const saved = onSubmit({ ...values, ...(departmentId ? { departmentId } : {}) })
+    if (saved) setValues(defaults)
   }
 
   return (
-    <form className="ticket-form" onSubmit={handleSubmit}>
+    <form className="ticket-form" onSubmit={handleSubmit} noValidate>
+      {dataMode === 'demo' && <p className="demo-form-label">{t('tickets.demoTicket')}</p>}
       <div className="form-grid">
         <Input
-          label="Имя заявителя"
+          dir="auto"
+          name="requesterName"
+          label={workspace ? requesterLabel(workspace.templateId, t) : t('field.requester')}
           value={values.requesterName}
-          error={errors.requesterName}
+          error={errorText('requesterName')}
+          maxLength={120}
           onChange={(event) => updateValue('requesterName', event.target.value)}
-          placeholder="Например, Анна Смирнова"
+          placeholder={t('field.nameExample')}
           autoComplete="name"
         />
         <Input
-          label="Отдел"
+          label={t('field.department')}
+          dir="auto"
+          name="department"
+          list="workspace-departments"
+          maxLength={120}
           value={values.department}
-          error={errors.department}
+          error={errorText('department')}
           onChange={(event) => updateValue('department', event.target.value)}
-          placeholder="Например, Учебный отдел"
+          placeholder={departments[0] ? t('field.departmentExample', { department: departments[0] }) : t('field.departmentPlaceholder')}
           autoComplete="organization"
         />
+        <datalist id="workspace-departments">{departments.map((department) => <option value={department} key={department} />)}</datalist>
         <Input
           className="span-2"
-          label="Название заявки"
+          label={t('field.title')}
+          dir="auto"
+          name="title"
           value={values.title}
-          error={errors.title}
+          error={errorText('title')}
           onChange={(event) => updateValue('title', event.target.value)}
-          placeholder="Кратко опишите запрос"
+          placeholder={t('field.titlePlaceholder')}
           maxLength={90}
         />
         <Select
-          label="Категория"
+          label={t('field.category')}
+          name="category"
           value={values.category}
-          options={ticketCategoryOptions}
-          onChange={(event) => updateValue('category', event.target.value as TicketCategory)}
+          error={errorText('category')}
+          options={categories}
+          onValueChange={(value) => updateValue('category', value)}
         />
         <Select
-          label="Приоритет"
+          label={t('field.priority')}
+          name="priority"
           value={values.priority}
-          options={ticketPriorityOptions}
-          onChange={(event) => updateValue('priority', event.target.value as TicketPriority)}
+          options={ticketPriorityOptions(t)}
+          error={errorText('priority')}
+          onValueChange={(value) => updateValue('priority', value)}
         />
         <Select
-          label="Статус"
+          label={t('field.status')}
+          name="status"
           value={values.status}
-          options={ticketStatusOptions}
-          onChange={(event) => updateValue('status', event.target.value as TicketStatus)}
+          options={ticketStatusOptions(t)}
+          error={errorText('status')}
+          onValueChange={(value) => updateValue('status', value)}
         />
       </div>
-      <label className="field">
-        <span className="field-label">Описание</span>
+      <div className="field">
+        <label className="field-label" htmlFor="ticket-description">{t('field.description')}</label>
         <textarea
+          id="ticket-description"
+          dir="auto"
+          name="description"
+          maxLength={10000}
+          aria-invalid={Boolean(errors.description)}
+          aria-describedby={errors.description ? 'description-error' : undefined}
           className={errors.description ? 'field-control textarea field-control-error' : 'field-control textarea'}
           value={values.description}
           onChange={(event) => updateValue('description', event.target.value)}
-          placeholder="Опишите контекст, шаги воспроизведения и ожидаемый результат"
+          placeholder={t('field.descriptionPlaceholder')}
         />
-        {errors.description && <span className="field-error">{errors.description}</span>}
-      </label>
+        {errors.description && <span id="description-error" className="field-error">{errorText('description')}</span>}
+      </div>
       <div className="form-actions">
-        <Button type="submit" icon={<Send size={18} />}>
-          Сохранить заявку
+        <Button type="submit" disabled={locked} icon={<Send size={18} className="directional-icon" />}>
+          {t('tickets.save')}
         </Button>
       </div>
     </form>

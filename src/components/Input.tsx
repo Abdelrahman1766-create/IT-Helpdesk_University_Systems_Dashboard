@@ -11,8 +11,8 @@ export const Input = ({ label, error, className = '', id, ...props }: InputProps
   const errorId = `${inputId}-error`
 
   return (
-    <label className={`field ${className}`.trim()} htmlFor={inputId}>
-      {label && <span className="field-label">{label}</span>}
+    <div className={`field ${className}`.trim()}>
+      {label && <label className="field-label" htmlFor={inputId}>{label}</label>}
       <input
         id={inputId}
         className={error ? 'field-control field-control-error' : 'field-control'}
@@ -25,6 +25,6 @@ export const Input = ({ label, error, className = '', id, ...props }: InputProps
           {error}
         </span>
       )}
-    </label>
+    </div>
   )
 }

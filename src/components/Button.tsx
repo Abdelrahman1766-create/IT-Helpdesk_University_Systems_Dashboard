@@ -12,9 +12,10 @@ export const Button = ({
   variant = 'primary',
   size = 'md',
   icon,
+  type = 'button',
   ...props
 }: ButtonProps) => (
-  <button className={`button button-${variant} button-${size} ${className}`.trim()} {...props}>
+  <button type={type} className={`button button-${variant} button-${size} ${className}`.trim()} aria-label={typeof props.title === 'string' && !children ? props.title : undefined} {...props}>
     {icon}
     {children && <span>{children}</span>}
   </button>

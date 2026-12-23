@@ -1,26 +1,33 @@
 import { useId, type SelectHTMLAttributes } from 'react'
 import type { SelectOption } from '../utils/labels'
 
-interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
+interface SelectProps<T extends string> extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'value'> {
   label?: string
   error?: string
-  options: ReadonlyArray<SelectOption>
+  options: ReadonlyArray<SelectOption<T>>
+  value?: T
+  onValueChange?: (value: T) => void
 }
 
-export const Select = ({ label, error, options, className = '', id, ...props }: SelectProps) => {
+export const Select = <T extends string>({ label, error, options, className = '', id, onValueChange, onChange, ...props }: SelectProps<T>) => {
   const generatedId = useId()
   const selectId = id ?? generatedId
   const errorId = `${selectId}-error`
 
   return (
-    <label className={`field ${className}`.trim()} htmlFor={selectId}>
-      {label && <span className="field-label">{label}</span>}
+    <div className={`field ${className}`.trim()}>
+      {label && <label className="field-label" htmlFor={selectId}>{label}</label>}
       <select
         id={selectId}
         className={error ? 'field-control field-control-error' : 'field-control'}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
         {...props}
+        onChange={(event) => {
+          const option = options.find((item) => item.value === event.target.value)
+          if (option) onValueChange?.(option.value)
+          onChange?.(event)
+        }}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -33,6 +40,6 @@ export const Select = ({ label, error, options, className = '', id, ...props }: 
           {error}
         </span>
       )}
-    </label>
+    </div>
   )
 }

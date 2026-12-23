@@ -5,18 +5,19 @@ import { Badge } from '../components/Badge'
 import { Card } from '../components/Card'
 import { StatCard } from '../components/StatCard'
 import { useTicketStore } from '../hooks/useTicketStore'
-import { formatDate } from '../utils/labels'
+import { LocalizedDate } from '../components/LocalizedDate'
+import { useLocale } from '../hooks/useLocale'
+import { selectTickets } from '../domain/tickets'
 
 export const DashboardPage = () => {
+  const { t, number } = useLocale()
   const { tickets, stats } = useTicketStore()
-  const recentTickets = [...tickets]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 5)
+  const recentTickets = selectTickets(tickets, { query: '', status: 'all', priority: 'all', sortOrder: 'newest' }).slice(0, 5)
 
   const statusBars = [
-    { label: 'Открыта', value: stats.open, className: 'bar-open' },
-    { label: 'В работе', value: stats.inProgress, className: 'bar-progress' },
-    { label: 'Решена', value: stats.resolved, className: 'bar-resolved' },
+    { label: t('status.open'), value: stats.open, className: 'bar-open' },
+    { label: t('status.in-progress'), value: stats.inProgress, className: 'bar-progress' },
+    { label: t('status.resolved'), value: stats.resolved, className: 'bar-resolved' },
   ]
 
   const maxStatus = Math.max(stats.total, 1)
@@ -24,27 +25,27 @@ export const DashboardPage = () => {
   return (
     <AnimatedPage>
       <section className="stats-grid">
-        <StatCard title="Всего заявок" value={stats.total} caption="Все обращения" icon={<Ticket size={22} />} />
-        <StatCard title="Открытые" value={stats.open} caption="Ожидают обработки" icon={<Clock3 size={22} />} tone="amber" />
-        <StatCard title="В работе" value={stats.inProgress} caption="Назначены специалистам" icon={<ListChecks size={22} />} tone="blue" />
-        <StatCard title="Решённые" value={stats.resolved} caption="Закрытые задачи" icon={<CheckCircle2 size={22} />} tone="green" />
-        <StatCard title="Высокий приоритет" value={stats.high} caption="Требуют внимания" icon={<AlertTriangle size={22} />} tone="red" />
+        <StatCard title={t('dashboard.total')} value={stats.total} caption={t('archive.excluded')} icon={<Ticket size={22} />} />
+        <StatCard title={t('dashboard.open')} value={stats.open} caption={t('dashboard.waiting')} icon={<Clock3 size={22} />} tone="amber" />
+        <StatCard title={t('dashboard.inProgress')} value={stats.inProgress} caption={t('dashboard.current')} icon={<ListChecks size={22} />} tone="blue" />
+        <StatCard title={t('dashboard.resolved')} value={stats.resolved} caption={t('dashboard.completed')} icon={<CheckCircle2 size={22} />} tone="green" />
+        <StatCard title={t('dashboard.high')} value={stats.high} caption={t('dashboard.unresolved')} icon={<AlertTriangle size={22} />} tone="red" />
       </section>
 
       <section className="dashboard-grid">
         <Card animated className="dashboard-panel">
           <div className="panel-header">
             <div>
-              <span className="eyebrow">Обзор</span>
-              <h2>Прогресс обработки</h2>
+              <span className="eyebrow">{t('dashboard.overview')}</span>
+              <h2>{t('dashboard.progress')}</h2>
             </div>
           </div>
           <div className="progress-list">
             {statusBars.map((bar) => (
-              <div className="progress-item" key={bar.label}>
+              <div className="progress-item" key={bar.className}>
                 <div>
                   <span>{bar.label}</span>
-                  <strong>{bar.value}</strong>
+                  <strong>{number(bar.value)}</strong>
                 </div>
                 <div
                   className="progress-track"
@@ -56,7 +57,7 @@ export const DashboardPage = () => {
                 >
                   <span
                     className={bar.className}
-                    style={{ width: `${Math.max((bar.value / maxStatus) * 100, 4)}%` }}
+                    style={{ width: `${(bar.value / maxStatus) * 100}%` }}
                   />
                 </div>
               </div>
@@ -67,23 +68,23 @@ export const DashboardPage = () => {
         <Card animated className="dashboard-panel">
           <div className="panel-header">
             <div>
-              <span className="eyebrow">Последние события</span>
-              <h2>Недавние заявки</h2>
+              <span className="eyebrow">{t('dashboard.recentLabel')}</span>
+              <h2>{t('dashboard.recent')}</h2>
             </div>
-            <Link to="/tickets">Все заявки</Link>
+            <Link to="/tickets">{t('dashboard.allTickets')}</Link>
           </div>
           <div className="recent-list">
             {recentTickets.length === 0 ? (
               <div className="compact-empty">
-                <strong>Заявок пока нет</strong>
-                <span>Создайте первую заявку, чтобы увидеть активность команды.</span>
+                <strong>{t('tickets.empty')}</strong>
+                <span>{t('dashboard.emptyBody')}</span>
               </div>
             ) : (
               recentTickets.map((ticket) => (
                 <Link className="recent-item" to={`/tickets/${ticket.id}`} key={ticket.id}>
                   <div>
-                    <strong>{ticket.title}</strong>
-                    <span>{ticket.requesterName} · {formatDate(ticket.createdAt)}</span>
+                    <strong dir="auto">{ticket.title}</strong>
+                    <span><bdi>{ticket.requesterName}</bdi> · <LocalizedDate value={ticket.createdAt} /></span>
                   </div>
                   <Badge type="status" value={ticket.status} />
                 </Link>

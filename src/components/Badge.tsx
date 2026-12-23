@@ -1,5 +1,5 @@
 import type { TicketPriority, TicketStatus } from '../types/ticket'
-import { priorityLabels, statusLabels } from '../utils/labels'
+import { useLocale } from '../hooks/useLocale'
 
 type BadgeProps =
   | {
@@ -12,7 +12,8 @@ type BadgeProps =
     }
 
 export const Badge = ({ type, value }: BadgeProps) => {
-  const label = type === 'status' ? statusLabels[value] : priorityLabels[value]
+  const { t } = useLocale()
+  const label = type === 'status' ? t(`status.${value}`) : t(`priority.${value}`)
 
   return <span className={`badge badge-${type}-${value}`}>{label}</span>
 }

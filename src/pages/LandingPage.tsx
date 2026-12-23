@@ -3,47 +3,52 @@ import { ArrowRight, Bell, Database, LockKeyhole, Workflow } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AnimatedPage } from '../components/AnimatedPage'
 import { Card } from '../components/Card'
+import { useLocale } from '../hooks/useLocale'
+import { useTicketStore } from '../hooks/useTicketStore'
 
 const features = [
   {
     icon: Bell,
-    title: 'Единая очередь заявок',
-    text: 'Все обращения по IT-поддержке, доступам и доработкам систем собраны в понятном рабочем пространстве.',
+    title: 'landing.queue',
+    text: 'landing.queueBody',
   },
   {
     icon: Workflow,
-    title: 'Контроль статусов',
-    text: 'Команда видит, какие заявки открыты, что находится в работе и какие задачи уже решены.',
+    title: 'landing.status',
+    text: 'landing.statusBody',
   },
   {
     icon: Database,
-    title: 'Локальное хранение',
-    text: 'Данные сохраняются в браузере через LocalStorage, поэтому демо работает без сервера и backend.',
+    title: 'nav.workspace',
+    text: 'landing.workspaceBody',
   },
   {
     icon: LockKeyhole,
-    title: 'Аккуратный интерфейс',
-    text: 'Адаптивная навигация, тёмная тема и плавные анимации делают систему удобной на разных устройствах.',
+    title: 'landing.demo',
+    text: 'landing.demoBody',
   },
-]
+] as const
 
-export const LandingPage = () => (
+export const LandingPage = () => {
+  const { t, number } = useLocale()
+  const { stats, workspace, dataMode } = useTicketStore()
+  const bars = [stats.open, stats.inProgress, stats.resolved]
+  return (
   <AnimatedPage>
     <section className="landing-hero">
       <div className="hero-copy">
-        <span className="eyebrow">IT Helpdesk Dashboard</span>
-        <h2>Профессиональная панель для заявок и системных запросов</h2>
+        <span className="eyebrow">{t('app.title')}</span>
+        <h2 dir="auto">{workspace?.workspaceName ?? t('workspace.namePlaceholder')}</h2>
         <p>
-          Управляйте обращениями сотрудников и студентов, отслеживайте приоритеты,
-          фиксируйте комментарии и быстро оценивайте нагрузку службы поддержки.
+          {t('landing.summary')}
         </p>
         <div className="hero-actions">
           <Link className="button button-primary button-md" to="/dashboard">
-            <span>Открыть панель</span>
-            <ArrowRight size={18} />
+            <span>{t('landing.open')}</span>
+            <ArrowRight size={18} className="directional-icon" />
           </Link>
           <Link className="button button-secondary button-md" to="/tickets/new">
-            Создать заявку
+            {t('nav.create')}
           </Link>
         </div>
       </div>
@@ -61,40 +66,37 @@ export const LandingPage = () => (
         </div>
         <div className="visual-grid">
           <div className="visual-card large">
-            <span>Открытые заявки</span>
-            <strong>18</strong>
+            <span>{t('dashboard.open')}</span>
+            <strong>{number(stats.open)}</strong>
             <div className="mini-bars">
-              <i style={{ height: '46%' }} />
-              <i style={{ height: '72%' }} />
-              <i style={{ height: '58%' }} />
-              <i style={{ height: '86%' }} />
-              <i style={{ height: '63%' }} />
+              {bars.map((value, index) => <i key={index} style={{ height: `${value / Math.max(stats.total, 1) * 100}%` }} />)}
             </div>
           </div>
           <div className="visual-card">
-            <span>SLA</span>
-            <strong>92%</strong>
+            <span>{t('dashboard.resolved')}</span>
+            <strong>{number(stats.resolved)}</strong>
           </div>
-          <div className="visual-ticket high">Доступы</div>
-          <div className="visual-ticket medium">Сеть</div>
-          <div className="visual-ticket low">Доработки</div>
+          <div className="visual-ticket high">{t('dashboard.high')} · {number(stats.high)}</div>
+          <div className="visual-ticket medium">{t('dashboard.inProgress')} · {number(stats.inProgress)}</div>
+          <div className="visual-ticket low">{t(dataMode === 'demo' ? 'workspace.demoTickets' : 'workspace.live')} · {number(stats.total)}</div>
         </div>
       </motion.div>
     </section>
 
     <section className="section-heading">
-      <span className="eyebrow">Возможности</span>
-      <h2>Что умеет система</h2>
+      <span className="eyebrow">{t('landing.features')}</span>
+      <h2>{t('landing.featuresTitle')}</h2>
     </section>
 
     <section className="feature-grid">
       {features.map((feature, index) => (
         <Card animated className="feature-card" key={feature.title} style={{ transitionDelay: `${index * 60}ms` }}>
           <feature.icon size={24} />
-          <h3>{feature.title}</h3>
-          <p>{feature.text}</p>
+          <h3>{t(feature.title)}</h3>
+          <p>{t(feature.text)}</p>
         </Card>
       ))}
     </section>
   </AnimatedPage>
 )
+}

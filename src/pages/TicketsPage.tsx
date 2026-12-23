@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { RotateCcw, Search } from 'lucide-react'
+import { useLocale } from '../hooks/useLocale'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import { ArrowLeft, ArrowRight, Download, FileJson, RotateCcw, Search } from 'lucide-react'
 import { AnimatedPage } from '../components/AnimatedPage'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
@@ -9,99 +10,98 @@ import { TicketTable } from '../components/TicketTable'
 import { useTicketStore } from '../hooks/useTicketStore'
 import type { TicketPriority, TicketStatus } from '../types/ticket'
 import { ticketPriorityOptions, ticketStatusOptions } from '../utils/labels'
+import { selectTickets } from '../domain/tickets'
+import { BulkToolbar } from '../components/BulkToolbar'
+import type { ExportScope } from '../types/dataExchange'
+
+const ExportDialog = lazy(() => import('../components/data-management/ExportDialog').then((module) => ({ default: module.ExportDialog })))
+const PAGE_SIZE = 25
 
 type StatusFilter = TicketStatus | 'all'
 type PriorityFilter = TicketPriority | 'all'
 type SortOrder = 'newest' | 'oldest'
 
-export const TicketsPage = () => {
-  const { tickets, deleteTicket } = useTicketStore()
+const TicketsWorkspace = () => {
+  const { t, number } = useLocale()
+  const { tickets, deleteTicket, locked } = useTicketStore()
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
   const [priority, setPriority] = useState<PriorityFilter>('all')
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest')
+  const [archive, setArchive] = useState<'active' | 'archived'>('active')
+  const [selection, setSelection] = useState<string[]>([])
+  const [page, setPage] = useState(0)
+  const [exporting, setExporting] = useState<{ ai: boolean; scope: ExportScope } | null>(null)
+  const changedFilters = () => { setSelection([]); setPage(0) }
 
   const hasActiveFilters =
-    query.trim().length > 0 || status !== 'all' || priority !== 'all' || sortOrder !== 'newest'
+    query.trim().length > 0 || status !== 'all' || priority !== 'all' || sortOrder !== 'newest' || archive !== 'active'
 
   const resetFilters = () => {
     setQuery('')
     setStatus('all')
     setPriority('all')
     setSortOrder('newest')
+    setArchive('active'); changedFilters()
   }
 
   const filteredTickets = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase()
-
-    return tickets
-      .filter((ticket) => {
-        const matchesQuery =
-          ticket.title.toLowerCase().includes(normalizedQuery) ||
-          ticket.requesterName.toLowerCase().includes(normalizedQuery) ||
-          ticket.department.toLowerCase().includes(normalizedQuery)
-        const matchesStatus = status === 'all' || ticket.status === status
-        const matchesPriority = priority === 'all' || ticket.priority === priority
-
-        return matchesQuery && matchesStatus && matchesPriority
-      })
-      .sort((a, b) => {
-        const first = new Date(a.createdAt).getTime()
-        const second = new Date(b.createdAt).getTime()
-        return sortOrder === 'newest' ? second - first : first - second
-      })
-  }, [priority, query, sortOrder, status, tickets])
+    return selectTickets(tickets, { query, status, priority, sortOrder, archive })
+  }, [priority, query, sortOrder, status, tickets, archive])
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(filteredTickets.length / PAGE_SIZE) - 1))
+  const visible = filteredTickets.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)
+  const selected = filteredTickets.filter((ticket) => selection.includes(ticket.id))
+  const selectedIds = new Set(selected.map((ticket) => ticket.id))
+  const selectVisible = () => setSelection(visible.every((ticket) => selectedIds.has(ticket.id)) ? selection.filter((id) => !visible.some((ticket) => ticket.id === id)) : [...new Set([...selection, ...visible.map((ticket) => ticket.id)])])
 
   return (
     <AnimatedPage>
       <div className="page-intro">
         <div>
-          <span className="eyebrow">Очередь поддержки</span>
-          <h2>Заявки</h2>
+          <span className="eyebrow">{t('tickets.queue')}</span>
+          <h2>{t('nav.tickets')}</h2>
         </div>
-        <p>
-          Используйте поиск и фильтры, чтобы быстро найти обращение по теме,
-          заявителю, отделу, статусу или приоритету.
-        </p>
+        <div className="data-actions"><Button variant="secondary" icon={<Download size={18} />} onClick={() => setExporting({ ai: false, scope: 'filtered' })}>{t('data.export')}</Button><Button variant="secondary" icon={<FileJson size={18} />} onClick={() => setExporting({ ai: true, scope: selected.length ? 'selected' : 'filtered' })}>{t('data.ai')}</Button></div>
       </div>
 
       <Card className="filters-panel">
         <Input
-          label="Поиск"
+          label={t('tickets.search')}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Название, заявитель или отдел"
+          onChange={(event) => { setQuery(event.target.value); changedFilters() }}
+          placeholder={t('tickets.searchPlaceholder')}
         />
         <Select
-          label="Статус"
+          label={t('field.status')}
           value={status}
-          onChange={(event) => setStatus(event.target.value as StatusFilter)}
+          onValueChange={(value) => { setStatus(value); changedFilters() }}
           options={[
-            { value: 'all', label: 'Все статусы' },
-            ...ticketStatusOptions,
+            { value: 'all', label: t('tickets.allStatuses') },
+            ...ticketStatusOptions(t),
           ]}
         />
         <Select
-          label="Приоритет"
+          label={t('field.priority')}
           value={priority}
-          onChange={(event) => setPriority(event.target.value as PriorityFilter)}
+          onValueChange={(value) => { setPriority(value); changedFilters() }}
           options={[
-            { value: 'all', label: 'Все приоритеты' },
-            ...ticketPriorityOptions,
+            { value: 'all', label: t('tickets.allPriorities') },
+            ...ticketPriorityOptions(t),
           ]}
         />
         <Select
-          label="Сортировка"
+          label={t('tickets.sort')}
           value={sortOrder}
-          onChange={(event) => setSortOrder(event.target.value as SortOrder)}
+          onValueChange={(value) => { setSortOrder(value); changedFilters() }}
           options={[
-            { value: 'newest', label: 'Сначала новые' },
-            { value: 'oldest', label: 'Сначала старые' },
+            { value: 'newest', label: t('tickets.newest') },
+            { value: 'oldest', label: t('tickets.oldest') },
           ]}
         />
+        <Select label={t('archive.view')} value={archive} onValueChange={(value) => { setArchive(value); changedFilters() }} options={[{ value: 'active', label: t('archive.active') }, { value: 'archived', label: t('archive.archived') }]} />
         <div className="search-count">
           <Search size={18} />
-          <span>Найдено: {filteredTickets.length}</span>
+          <span>{t('tickets.found', { total: number(filteredTickets.length) })}</span>
         </div>
         <Button
           type="button"
@@ -110,13 +110,22 @@ export const TicketsPage = () => {
           disabled={!hasActiveFilters}
           icon={<RotateCcw size={18} />}
         >
-          Сбросить
+          {t('tickets.reset')}
         </Button>
       </Card>
 
+      <BulkToolbar key={archive} selected={selected} filtered={filteredTickets} visible={visible} archived={archive === 'archived'} onSelect={setSelection} onExport={() => setExporting({ ai: false, scope: 'selected' })} />
+
       <Card animated className="table-card">
-        <TicketTable tickets={filteredTickets} onDelete={deleteTicket} />
+        <TicketTable tickets={visible} onDelete={deleteTicket} locked={locked} filtered={hasActiveFilters} selected={selectedIds} onSelect={(id, checked) => setSelection((current) => checked ? [...new Set([...current, id])] : current.filter((item) => item !== id))} onSelectVisible={selectVisible} />
       </Card>
+      {filteredTickets.length > PAGE_SIZE && <div className="data-pagination"><Button variant="ghost" title={t('data.back')} icon={<ArrowLeft size={18} className="directional-icon" />} disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} /><span>{t('data.page', { page: number(currentPage + 1), total: number(Math.ceil(filteredTickets.length / PAGE_SIZE)) })}</span><Button variant="ghost" title={t('data.next')} icon={<ArrowRight size={18} className="directional-icon" />} disabled={(currentPage + 1) * PAGE_SIZE >= filteredTickets.length} onClick={() => setPage(currentPage + 1)} /></div>}
+      {exporting && <Suspense fallback={<p role="status">{t('data.processing')}</p>}><ExportDialog ai={exporting.ai} initialScope={exporting.scope} selectedIds={[...selectedIds]} filteredIds={filteredTickets.map((ticket) => ticket.id)} onClose={() => setExporting(null)} /></Suspense>}
     </AnimatedPage>
   )
+}
+
+export const TicketsPage = () => {
+  const { dataMode } = useTicketStore()
+  return <TicketsWorkspace key={dataMode} />
 }

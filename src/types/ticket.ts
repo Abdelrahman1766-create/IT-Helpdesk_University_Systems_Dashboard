@@ -2,13 +2,9 @@ export type TicketStatus = 'open' | 'in-progress' | 'resolved'
 
 export type TicketPriority = 'low' | 'medium' | 'high'
 
-export type TicketCategory =
-  | 'hardware'
-  | 'software'
-  | 'network'
-  | 'access'
-  | 'system-development'
-  | 'other'
+export type TicketCategory = string
+
+export type TicketOrigin = 'user' | 'demo' | 'legacy'
 
 export interface TicketNote {
   id: string
@@ -19,8 +15,12 @@ export interface TicketNote {
 
 export interface Ticket {
   id: string
+  reference: string
+  origin: TicketOrigin
   requesterName: string
   department: string
+  departmentId?: string
+  archivedAt?: string
   title: string
   category: TicketCategory
   priority: TicketPriority
@@ -31,9 +31,12 @@ export interface Ticket {
   notes: TicketNote[]
 }
 
+export type LegacyTicket = Omit<Ticket, 'reference' | 'origin'>
+
 export interface TicketFormValues {
   requesterName: string
   department: string
+  departmentId?: string
   title: string
   category: TicketCategory
   priority: TicketPriority

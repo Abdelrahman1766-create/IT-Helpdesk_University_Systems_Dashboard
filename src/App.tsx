@@ -1,22 +1,22 @@
-import { AnimatePresence } from 'framer-motion'
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MotionConfig } from 'framer-motion'
+import { lazy } from 'react'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
-import { CreateTicketPage } from './pages/CreateTicketPage'
-import { DashboardPage } from './pages/DashboardPage'
-import { LandingPage } from './pages/LandingPage'
-import { NotFoundPage } from './pages/NotFoundPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { TicketDetailsPage } from './pages/TicketDetailsPage'
-import { TicketsPage } from './pages/TicketsPage'
 import { ThemeProvider } from './providers/ThemeProvider'
 import { TicketStoreProvider } from './providers/TicketStoreProvider'
 
-const AnimatedRoutes = () => {
-  const location = useLocation()
+const CreateTicketPage = lazy(() => import('./pages/CreateTicketPage').then((module) => ({ default: module.CreateTicketPage })))
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })))
+const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })))
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })))
+const TicketDetailsPage = lazy(() => import('./pages/TicketDetailsPage').then((module) => ({ default: module.TicketDetailsPage })))
+const TicketsPage = lazy(() => import('./pages/TicketsPage').then((module) => ({ default: module.TicketsPage })))
+const DataManagementPage = lazy(() => import('./pages/DataManagementPage').then((module) => ({ default: module.DataManagementPage })))
 
+const AnimatedRoutes = () => {
   return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
+      <Routes>
         <Route element={<Layout />}>
           <Route index element={<LandingPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
@@ -24,22 +24,22 @@ const AnimatedRoutes = () => {
           <Route path="tickets/new" element={<CreateTicketPage />} />
           <Route path="tickets/:ticketId" element={<TicketDetailsPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="data" element={<DataManagementPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
-    </AnimatePresence>
   )
 }
 
 function App() {
   return (
-    <ThemeProvider>
+    <MotionConfig reducedMotion="user"><ThemeProvider>
       <TicketStoreProvider>
         <BrowserRouter>
           <AnimatedRoutes />
         </BrowserRouter>
       </TicketStoreProvider>
-    </ThemeProvider>
+    </ThemeProvider></MotionConfig>
   )
 }
 

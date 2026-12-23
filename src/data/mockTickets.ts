@@ -1,6 +1,6 @@
-import type { Ticket } from '../types/ticket'
+import type { LegacyTicket } from '../types/ticket'
 
-export const mockTickets: Ticket[] = [
+export const mockTickets: LegacyTicket[] = [
   {
     id: 'TCK-2401',
     requesterName: 'Анна Смирнова',

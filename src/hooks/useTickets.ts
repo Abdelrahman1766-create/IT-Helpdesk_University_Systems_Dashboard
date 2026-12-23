@@ -1,61 +1,33 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { Ticket, TicketFormValues, TicketStatus } from '../types/ticket'
-import {
-  addTicketNote,
-  createTicket,
-  getMockTickets,
-  getStoredTickets,
-  saveStoredTickets,
-  updateTicketStatus,
-} from '../utils/storage'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { ticketStatistics } from '../domain/tickets'
+import { HelpdeskStore } from '../services/helpdeskStore'
+import { browserStorage, LEGACY_KEY, STORAGE_KEY } from '../services/persistence'
 
 export const useTickets = () => {
-  const [tickets, setTickets] = useState<Ticket[]>(() => getStoredTickets())
-
+  const [store] = useState(() => new HelpdeskStore(browserStorage))
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot)
   useEffect(() => {
-    saveStoredTickets(tickets)
-  }, [tickets])
-
-  const stats = useMemo(
-    () => ({
-      total: tickets.length,
-      open: tickets.filter((ticket) => ticket.status === 'open').length,
-      inProgress: tickets.filter((ticket) => ticket.status === 'in-progress').length,
-      resolved: tickets.filter((ticket) => ticket.status === 'resolved').length,
-      high: tickets.filter((ticket) => ticket.priority === 'high').length,
-    }),
-    [tickets],
-  )
-
-  const addTicket = (values: TicketFormValues) => {
-    const ticket = createTicket(values)
-    setTickets((current) => [ticket, ...current])
-    return ticket
-  }
-
-  const deleteTicket = (ticketId: string) => {
-    setTickets((current) => current.filter((ticket) => ticket.id !== ticketId))
-  }
-
-  const changeStatus = (ticketId: string, status: TicketStatus) => {
-    setTickets((current) => updateTicketStatus(current, ticketId, status))
-  }
-
-  const addNote = (ticketId: string, text: string) => {
-    setTickets((current) => addTicketNote(current, ticketId, text))
-  }
-
-  const resetTickets = () => {
-    setTickets(getMockTickets())
-  }
-
+    store.initialize()
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea === window.localStorage && (event.key === STORAGE_KEY || event.key === LEGACY_KEY || event.key === null)) store.markConflict()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [store])
+  const { data } = snapshot
+  const tickets = data.dataMode === 'demo' ? data.demoTickets : data.tickets
+  const stats = useMemo(() => ticketStatistics(tickets), [tickets])
   return {
-    tickets,
-    stats,
-    addTicket,
-    deleteTicket,
-    changeStatus,
-    addNote,
-    resetTickets,
+    data, revision: data.revision,
+    tickets, stats, workspace: data.workspace, dataMode: data.dataMode,
+    allTickets: [...data.tickets, ...data.demoTickets],
+    liveCount: data.tickets.length, demoCount: data.demoTickets.length,
+    issue: snapshot.issue, locked: snapshot.locked, actionError: snapshot.actionError,
+    addTicket: store.addTicket, deleteTicket: store.deleteTicket, changeStatus: store.changeStatus,
+    updateTicket: store.updateTicket, addNote: store.addNote, resetDemo: store.resetDemo,
+    saveWorkspace: store.saveWorkspace, setDataMode: store.setDataMode,
+    retryStorage: store.reload, recoverStorage: store.recover, getRecoveryText: store.getRecoveryText,
+    bulkChange: store.bulkChange, saveCatalogDefinition: store.saveCatalogDefinition,
+    archiveCatalogDefinition: store.archiveCatalogDefinition, importTickets: store.importTickets, restoreBackup: store.restoreBackup,
   }
 }

@@ -1,8 +1,10 @@
+import { useLocale } from '../hooks/useLocale'
 import { Moon, Sun } from 'lucide-react'
 import { Button } from './Button'
 import { useAppTheme } from '../hooks/useAppTheme'
 
 export const ThemeToggle = () => {
+  const { t } = useLocale()
   const { theme, toggleTheme } = useAppTheme()
   const isDark = theme === 'dark'
 
@@ -13,9 +15,9 @@ export const ThemeToggle = () => {
       className="theme-toggle"
       onClick={toggleTheme}
       icon={isDark ? <Sun size={18} /> : <Moon size={18} />}
-      title={isDark ? 'Светлая тема' : 'Тёмная тема'}
+      title={t(isDark ? 'theme.light' : 'theme.dark')}
     >
-      {isDark ? 'Светлая тема' : 'Тёмная тема'}
+      {t(isDark ? 'theme.light' : 'theme.dark')}
     </Button>
   )
 }

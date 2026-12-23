@@ -1,57 +1,26 @@
-import type { TicketCategory, TicketPriority, TicketStatus } from '../types/ticket'
+import type { Ticket, TicketCategory } from '../types/ticket'
+import type { WorkspaceConfig } from '../types/workspace'
+import { priorities, statuses } from '../domain/tickets'
+import { categoryIdsFor } from '../domain/workspace'
+import { translatedLabel } from '../data/workspaceMessages'
+import type { Translate } from '../i18n/catalogs'
+import { getTemplate } from '../domain/workspace'
 
 export interface SelectOption<TValue extends string = string> {
   value: TValue
   label: string
 }
 
-export const statusLabels: Record<TicketStatus, string> = {
-  open: 'Открыта',
-  'in-progress': 'В работе',
-  resolved: 'Решена',
-}
+export const categoryLabel = (id: TicketCategory, workspace: WorkspaceConfig | null | undefined, t: Translate) =>
+  workspace?.customCategories.find((category) => category.id === id)?.label ?? translatedLabel('category', id, t)
 
-export const priorityLabels: Record<TicketPriority, string> = {
-  low: 'Низкий',
-  medium: 'Средний',
-  high: 'Высокий',
-}
+export const workspaceCategoryOptions = (workspace: WorkspaceConfig, tickets: readonly Ticket[], t: Translate) =>
+  categoryIdsFor(workspace, tickets).filter((id) => !workspace.customCategories.some((item) => item.id === id && item.archived)).map((id) => ({ value: id, label: categoryLabel(id, workspace, t) }))
 
-export const categoryLabels: Record<TicketCategory, string> = {
-  hardware: 'Оборудование',
-  software: 'Программное обеспечение',
-  network: 'Сеть и интернет',
-  access: 'Доступы',
-  'system-development': 'Доработка системы',
-  other: 'Другое',
-}
+export const workspaceDepartmentOptions = (workspace: WorkspaceConfig, tickets: readonly Ticket[], t: Translate) =>
+  [...new Set([...getTemplate(workspace.templateId).departmentIds, ...workspace.customDepartments.filter((item) => !item.archived).map((item) => item.id), ...tickets.flatMap((ticket) => ticket.departmentId ? [ticket.departmentId] : [])])]
+    .filter((id) => !workspace.customDepartments.some((item) => item.id === id && item.archived))
+    .map((id) => ({ value: id, label: workspace.customDepartments.find((item) => item.id === id)?.label ?? translatedLabel('department', id, t) }))
 
-export const ticketStatusOptions = [
-  { value: 'open', label: statusLabels.open },
-  { value: 'in-progress', label: statusLabels['in-progress'] },
-  { value: 'resolved', label: statusLabels.resolved },
-] satisfies ReadonlyArray<SelectOption<TicketStatus>>
-
-export const ticketPriorityOptions = [
-  { value: 'high', label: priorityLabels.high },
-  { value: 'medium', label: priorityLabels.medium },
-  { value: 'low', label: priorityLabels.low },
-] satisfies ReadonlyArray<SelectOption<TicketPriority>>
-
-export const ticketCategoryOptions = [
-  { value: 'hardware', label: categoryLabels.hardware },
-  { value: 'software', label: categoryLabels.software },
-  { value: 'network', label: categoryLabels.network },
-  { value: 'access', label: categoryLabels.access },
-  { value: 'system-development', label: categoryLabels['system-development'] },
-  { value: 'other', label: categoryLabels.other },
-] satisfies ReadonlyArray<SelectOption<TicketCategory>>
-
-export const formatDate = (value: string) =>
-  new Intl.DateTimeFormat('ru-RU', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value))
+export const ticketStatusOptions = (t: Translate) => statuses.map((value) => ({ value, label: t(`status.${value}`) }))
+export const ticketPriorityOptions = (t: Translate) => [...priorities].reverse().map((value) => ({ value, label: t(`priority.${value}`) }))
