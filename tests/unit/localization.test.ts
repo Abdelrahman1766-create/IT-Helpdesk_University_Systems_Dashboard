@@ -97,11 +97,12 @@ describe('localized formatting and content integrity', () => {
     expect(displayed).toContain('2026')
     expect(formatLocalizedDate('2026-01-02T03:04:00.000Z', 'fr')).toContain('janv.')
   })
-  it('formats numbers and Arabic dates with locale-specific digits', () => {
+  it('formats Arabic numbers and dates with Western digits', () => {
     expect(formatLocalizedNumber(1234, 'en')).toBe('1,234')
-    expect(formatLocalizedNumber(1234, 'ar')).toBe('١٬٢٣٤')
+    expect(formatLocalizedNumber(1234, 'ar')).toMatch(/^1.234$/)
+    expect(formatLocalizedDate('2026-12-22T09:05:00Z', 'ar')).not.toMatch(/[٠-٩۰-۹]/)
     expect(formatLocalizedNumber(1234, 'fr')).toContain('234')
-    expect(formatLocalizedDate('2026-01-02T03:04:00.000Z', 'ar')).toMatch(/[٠-٩]/)
+    expect(formatLocalizedDate('2026-01-02T03:04:00.000Z', 'ar')).not.toMatch(/[٠-٩۰-۹]/)
   })
   it('preserves exact mixed-script ticket and note content across storage reloads', () => {
     const entries = new Map<string, string>()
