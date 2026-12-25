@@ -13,6 +13,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => 
 const TicketDetailsPage = lazy(() => import('./pages/TicketDetailsPage').then((module) => ({ default: module.TicketDetailsPage })))
 const TicketsPage = lazy(() => import('./pages/TicketsPage').then((module) => ({ default: module.TicketsPage })))
 const DataManagementPage = lazy(() => import('./pages/DataManagementPage').then((module) => ({ default: module.DataManagementPage })))
+const TourPage = lazy(() => import('./pages/TourPage').then((module) => ({ default: module.TourPage })))
 
 const AnimatedRoutes = () => {
   return (
@@ -25,6 +26,7 @@ const AnimatedRoutes = () => {
           <Route path="tickets/:ticketId" element={<TicketDetailsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="data" element={<DataManagementPage />} />
+          <Route path="tour" element={<TourPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

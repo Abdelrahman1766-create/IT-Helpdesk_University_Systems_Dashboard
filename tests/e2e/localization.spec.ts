@@ -11,6 +11,33 @@ test.beforeEach(async ({ page }, info) => {
   }, { locale: projectLocale(info), dark: info.project.name.endsWith('dark'), key: LANGUAGE_KEY })
 })
 
+test('guided tour highlights six real tools and leaves first-visit storage untouched', async ({ page }, info) => {
+  test.setTimeout(90000)
+  const locale = projectLocale(info)
+  await page.goto('/tour')
+  const titles = ['tour.dashboard', 'tour.creation', 'tour.priorities', 'tour.management', 'tour.analytics', 'tour.backup'] as const
+  const targets = ['.stats-grid .stat-card:first-child', '.ticket-form .form-grid', '.ticket-form select[name="priority"]', '.filters-panel', '.progress-list', '.data-tabs']
+  for (let index = 0; index < titles.length; index += 1) {
+    await expect(page.locator('#tour-title')).toHaveText(text(locale, titles[index]!))
+    await expect(page.locator(`.tour-preview ${targets[index]}`)).toBeVisible()
+    await expect(page.locator('.tour-spotlight')).toBeVisible()
+    await expect(page.locator('.tour-progress span')).toHaveCount(6)
+    await expect(page.locator('.tour-progress [aria-current="step"]')).toHaveCount(1)
+    await assertNoOverflow(page)
+    if (index === 1) {
+      await page.getByRole('button', { name: text(locale, 'tour.back'), exact: true }).click()
+      await expect(page.locator('#tour-title')).toHaveText(text(locale, titles[0]))
+      await page.getByRole('button', { name: text(locale, 'tour.next'), exact: true }).click()
+    }
+    if (index < titles.length - 1) await page.getByRole('button', { name: text(locale, 'tour.next'), exact: true }).click()
+  }
+  expect(await page.evaluate((key) => localStorage.getItem(key), stateKey)).toBeNull()
+  await page.getByRole('button', { name: text(locale, 'tour.start'), exact: true }).click()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('button', { name: text(locale, 'tour.open'), exact: true })).toBeVisible()
+  expect(await page.evaluate((key) => localStorage.getItem(key), stateKey)).toBeNull()
+})
+
 test('first visit offers an instant isolated demo and a separate workspace path', async ({ page }, info) => {
   test.setTimeout(90000)
   const locale = projectLocale(info)
@@ -18,6 +45,7 @@ test('first visit offers an instant isolated demo and a separate workspace path'
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('button', { name: text(locale, 'workspace.tryDemo'), exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: text(locale, 'workspace.create'), exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: text(locale, 'tour.open'), exact: true })).toBeVisible()
   await expect(page.getByLabel(text(locale, 'workspace.organization'), { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: text(locale, 'workspace.tryDemo'), exact: true }).click()
   await expect(page).toHaveURL('/dashboard')

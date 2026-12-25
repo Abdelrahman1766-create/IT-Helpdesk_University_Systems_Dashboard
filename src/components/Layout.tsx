@@ -34,7 +34,7 @@ export const Layout = () => {
         <StorageNotice />
         <WorkspaceBar />
         <div id="workspace-main" tabIndex={-1}>
-          {!workspace && (location.pathname !== '/data' || locked) ? locked ? <section className="empty-state"><h2>{t('workspace.unavailable')}</h2></section> : location.pathname === '/' ? <WorkspaceSetup /> : <Navigate to="/" replace /> :
+          {!workspace && location.pathname !== '/tour' && (location.pathname !== '/data' || locked) ? locked ? <section className="empty-state"><h2>{t('workspace.unavailable')}</h2></section> : location.pathname === '/' ? <WorkspaceSetup /> : <Navigate to="/" replace /> :
             <Suspense fallback={<p className="page" role="status">{t('data.processing')}</p>}><div key={location.pathname}>{outlet}</div></Suspense>}
         </div>
       </div>

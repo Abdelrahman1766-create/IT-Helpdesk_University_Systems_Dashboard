@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, FlaskConical, Building2 } from 'lucide-react'
+import { ArrowLeft, FlaskConical, Building2, CircleHelp } from 'lucide-react'
 import { AnimatedPage } from './AnimatedPage'
 import { WorkspaceForm } from './WorkspaceForm'
 import { useLocale } from '../hooks/useLocale'
@@ -39,6 +39,10 @@ export const WorkspaceSetup = () => {
         <div>
           <Button type="button" variant="secondary" icon={<Building2 size={18} />} onClick={() => setShowForm(true)} disabled={busy || locked}>{t('workspace.create')}</Button>
           <p>{t('workspace.createIntro')}</p>
+        </div>
+        <div>
+          <Button type="button" variant="secondary" icon={<CircleHelp size={18} />} onClick={() => navigate('/tour')} disabled={busy || locked}>{t('tour.open')}</Button>
+          <p>{t('tour.intro')}</p>
         </div>
       </div> : <div className="workspace-entry-form">
         <Button type="button" variant="ghost" icon={<ArrowLeft size={17} className="directional-icon" />} onClick={() => setShowForm(false)}>{t('workspace.backToOptions')}</Button>

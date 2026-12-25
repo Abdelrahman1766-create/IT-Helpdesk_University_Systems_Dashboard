@@ -3,6 +3,7 @@ import {
   ClipboardList,
   DatabaseBackup,
   Home,
+  CircleHelp,
   LayoutDashboard,
   PlusCircle,
   Settings,
@@ -20,6 +21,7 @@ const navItems = [
   { to: '/tickets', label: 'nav.tickets', icon: ClipboardList },
   { to: '/tickets/new', label: 'nav.create', icon: PlusCircle },
   { to: '/data', label: 'data.nav', icon: DatabaseBackup },
+  { to: '/tour', label: 'tour.open', icon: CircleHelp },
   { to: '/settings', label: 'nav.settings', icon: Settings },
 ] as const
 

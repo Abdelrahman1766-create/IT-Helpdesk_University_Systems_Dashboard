@@ -1523,6 +1523,51 @@ html:lang(ar) .button {
   margin-bottom: 20px;
 }
 
+.tour-shell { min-height: 60vh; }
+.tour-preview { min-height: 60vh; }
+.tour-shield { position: fixed; inset: 0; z-index: 80; }
+.tour-spotlight {
+  position: fixed;
+  z-index: 81;
+  border: 2px solid var(--primary);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 200vmax rgb(8 15 27 / 62%);
+  pointer-events: none;
+  transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease;
+}
+.tour-panel {
+  position: fixed;
+  z-index: 82;
+  inset-inline-end: 24px;
+  width: min(390px, calc(100vw - 32px));
+  max-height: min(360px, calc(100dvh - 32px));
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.tour-panel-top { top: 16px; }
+.tour-panel-bottom { bottom: 16px; }
+.tour-panel:focus { outline: none; }
+.tour-panel-heading, .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tour-panel-heading { color: var(--muted); font-size: .82rem; font-weight: 700; }
+.tour-panel h2 { margin: 14px 0 8px; font-size: 1.25rem; line-height: 1.3; }
+.tour-panel p { margin: 0; line-height: 1.55; }
+.tour-skip { border: 0; background: transparent; color: var(--primary-strong); font-weight: 700; cursor: pointer; }
+.tour-progress { display: flex; gap: 6px; margin: 18px 0; }
+.tour-progress span { height: 5px; flex: 1; background: var(--line); border-radius: 2px; }
+.tour-progress [aria-current='step'] { background: var(--primary); }
+.tour-actions { justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .tour-panel { inset-inline: 12px; width: auto; padding: 18px; max-height: min(290px, calc(100dvh - 24px)); }
+  .tour-panel-top { top: 12px; }
+  .tour-panel-bottom { bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .tour-spotlight { transition: none; } }
+
 .workspace-settings {
   margin-bottom: 28px;
   padding-bottom: 28px;

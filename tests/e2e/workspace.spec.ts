@@ -65,6 +65,18 @@ test('empty setup, accurate zero metrics, themes and responsive layout', async (
   expect(errors).toEqual([])
 })
 
+test('sidebar tour preserves an existing working ticket and supports skipping', async ({ page }) => {
+  await setup(page)
+  await createTicket(page)
+  const saved = await page.evaluate((key) => localStorage.getItem(key), stateKey)
+  if (await page.locator('#mobile-menu-trigger').isVisible()) await page.locator('#mobile-menu-trigger').click()
+  await page.locator('a[href="/tour"]').click()
+  await expect(page.locator('#tour-title')).toBeVisible()
+  await page.locator('.tour-skip').click()
+  await expect(page).toHaveURL('/')
+  expect(await page.evaluate((key) => localStorage.getItem(key), stateKey)).toBe(saved)
+})
+
 test('create, retain category across template changes, notes, status and reload', async ({ page }, testInfo) => {
   await setup(page)
   await createTicket(page)

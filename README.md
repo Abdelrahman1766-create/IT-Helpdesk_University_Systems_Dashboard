@@ -12,7 +12,7 @@ If the system npm cache is not writable, use `npm install --cache .npm-cache`. T
 
 ## Workspace Setup
 
-On a new browser origin, choose **Try Demo** to open a ready-to-explore, localized IT Services dataset without filling out a form, or **Create Workspace** to enter an industry, organization name and workspace name. The setup form also offers an empty workspace or a separate demonstration dataset. Templates cover General Business, University, IT Services, E-commerce, Telecommunications and Customer Support. Visiting another app route before setup returns to this single choice screen.
+On a new browser origin, choose **Try Demo** to open a ready-to-explore, localized IT Services dataset without filling out a form, **Create Workspace** to enter an industry, organization name and workspace name, or **How It Works** for a six-step guided tour. The tour is also available from the sidebar after setup. It renders real dashboard screens with temporary in-memory demo tickets; leaving it does not change saved workspace or ticket data. The setup form also offers an empty workspace or a separate demonstration dataset. Templates cover General Business, University, IT Services, E-commerce, Telecommunications and Customer Support. Visiting another app route before setup returns to this single choice screen.
 
 Use Settings to change organization preferences. Changing templates never changes existing tickets or their category IDs. Previously used categories remain available alongside the new defaults. Department suggestions follow the selected template; free-text department values remain supported.
 
