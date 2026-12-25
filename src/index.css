@@ -1496,6 +1496,33 @@ html:lang(ar) .button {
   font-size: 1.8rem;
 }
 
+.workspace-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 36px;
+  align-items: flex-start;
+}
+
+.workspace-entry-actions > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.workspace-entry-actions .button {
+  min-width: min(100%, 220px);
+}
+
+.workspace-entry-actions p {
+  max-width: 35ch;
+  margin: 10px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.workspace-entry-form > .button {
+  margin-bottom: 20px;
+}
+
 .workspace-settings {
   margin-bottom: 28px;
   padding-bottom: 28px;

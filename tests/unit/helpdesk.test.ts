@@ -115,6 +115,15 @@ describe('workspace templates and data isolation', () => {
     expect(store.getSnapshot().data.tickets).toEqual([])
     expect(store.getSnapshot().data.demoTickets).toEqual([])
   })
+  it('keeps existing work and demo records when workspace preferences are saved', () => {
+    const { store } = initialized()
+    store.addTicket(values)
+    store.setDataMode('demo', 'ar')
+    const { tickets, demoTickets } = structuredClone(store.getSnapshot().data)
+    expect(store.saveWorkspace(preferences, 'demo', 'ar').ok).toBe(true)
+    expect(store.getSnapshot().data.tickets).toEqual(tickets)
+    expect(store.getSnapshot().data.demoTickets).toEqual(demoTickets)
+  })
   it('switches every template without modifying any existing tickets or custom preferences', () => {
     const { store } = initialized()
     store.addTicket(values)

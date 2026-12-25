@@ -87,7 +87,7 @@ export class HelpdeskStore {
       data: {
         ...data, workspace,
         dataMode: data.workspace ? data.dataMode : initialMode,
-        demoTickets: !data.workspace && initialMode === 'demo' ? demo ?? createDemoTickets(workspace.templateId, data.tickets, locale) : data.demoTickets,
+        demoTickets: !data.workspace && initialMode === 'demo' && data.demoTickets.length === 0 ? demo ?? createDemoTickets(workspace.templateId, data.tickets, locale) : data.demoTickets,
       }, value: undefined,
     }
   })

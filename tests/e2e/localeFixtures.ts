@@ -36,6 +36,7 @@ export const seedPhase1 = async (page: Page) => {
 
 export const setupWorkspace = async (page: Page, locale: SupportedLocale) => {
   await page.goto('/dashboard')
+  await page.getByRole('button', { name: text(locale, 'workspace.create'), exact: true }).click()
   await page.getByLabel(text(locale, 'workspace.organization'), { exact: true }).fill('Example Organization')
   await page.getByLabel(text(locale, 'workspace.name'), { exact: true }).fill('Customer Desk')
   await page.getByLabel(text(locale, 'workspace.template'), { exact: true }).selectOption('e-commerce')

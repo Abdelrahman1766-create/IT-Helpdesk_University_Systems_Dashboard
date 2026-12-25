@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 
 const setup = async (page: Page) => {
   await page.goto('/dashboard')
+  await page.getByRole('button', { name: 'Создать рабочую область' }).click()
   await page.getByLabel('Название организации').fill('Acme Support')
   await page.getByLabel('Название рабочей области').fill('Customer Desk')
   await page.getByLabel('Отраслевой шаблон').selectOption('e-commerce')
