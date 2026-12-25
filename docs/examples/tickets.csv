@@ -1,0 +1,3 @@
+id,reference,requesterName,department,departmentId,title,category,priority,status,description,createdAt,updatedAt
+60000000-0000-4000-8000-000000000001,EXAMPLE-001,Fictional Test User,Engineering,engineering,Monitor connection issue,hardware,medium,open,"The monitor reports ""No signal"", after reconnecting.
+Écran noir / شاشة سوداء / Чёрный экран. 🔧",2026-12-22T09:20:00.000Z,2026-12-22T09:20:00.000Z

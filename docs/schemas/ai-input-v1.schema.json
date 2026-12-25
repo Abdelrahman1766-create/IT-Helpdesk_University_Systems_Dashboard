@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Helpdesk AI input v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "schemaVersion", "exportedAt", "dataset", "workspace", "preferredOutputLanguage", "privacy", "categories", "departments", "tickets"],
+  "properties": {
+    "kind": { "const": "helpdesk-ai-input" },
+    "schemaVersion": { "const": 1 },
+    "exportedAt": { "$ref": "#/$defs/date" },
+    "dataset": { "enum": ["live", "demo"] },
+    "preferredOutputLanguage": { "enum": ["en", "ar", "ru", "fr"] },
+    "workspace": {
+      "type": "object", "additionalProperties": false, "required": ["templateId"],
+      "properties": {
+        "templateId": { "enum": ["general-business", "university", "it-services", "e-commerce", "telecommunications", "customer-support"] },
+        "organizationName": { "type": "string", "maxLength": 100 },
+        "workspaceName": { "type": "string", "maxLength": 100 }
+      }
+    },
+    "privacy": { "type": "object", "additionalProperties": false, "required": ["includeNotes", "excludePersonal"], "properties": { "includeNotes": { "type": "boolean" }, "excludePersonal": { "type": "boolean" } } },
+    "categories": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/definition" } },
+    "departments": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/definition" } },
+    "tickets": { "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/ticket" } }
+  },
+  "allOf": [
+    { "if": { "properties": { "privacy": { "properties": { "excludePersonal": { "const": true } } } } }, "then": { "properties": { "workspace": { "properties": { "organizationName": false, "workspaceName": false } }, "tickets": { "items": { "properties": { "requesterName": false, "notes": { "items": { "properties": { "author": false } } } } } } } } },
+    { "if": { "properties": { "privacy": { "properties": { "includeNotes": { "const": false } } } } }, "then": { "properties": { "tickets": { "items": { "properties": { "notes": false } } } } } }
+  ],
+  "$defs": {
+    "uuid": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$" },
+    "date": { "type": "string", "format": "date-time" },
+    "neutralId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+    "definition": {
+      "type": "object", "additionalProperties": false, "required": ["id"],
+      "properties": { "id": { "$ref": "#/$defs/neutralId" }, "label": { "type": "string", "minLength": 1, "maxLength": 120 }, "color": { "enum": ["blue", "green", "amber", "red", "violet", "neutral"] }, "archived": { "type": "boolean" } }
+    },
+    "note": {
+      "type": "object", "additionalProperties": false, "required": ["id", "text", "createdAt"],
+      "properties": { "id": { "$ref": "#/$defs/uuid" }, "author": { "type": "string", "maxLength": 500 }, "text": { "type": "string", "minLength": 1, "maxLength": 5000 }, "createdAt": { "$ref": "#/$defs/date" } }
+    },
+    "ticket": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "reference", "origin", "department", "title", "category", "priority", "status", "description", "createdAt", "updatedAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" }, "reference": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "origin": { "enum": ["user", "legacy", "demo"] }, "requesterName": { "type": "string", "maxLength": 500 },
+        "department": { "type": "string", "maxLength": 500 }, "departmentId": { "$ref": "#/$defs/neutralId" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 1000 }, "category": { "$ref": "#/$defs/neutralId" },
+        "priority": { "enum": ["low", "medium", "high"] }, "status": { "enum": ["open", "in-progress", "resolved"] },
+        "description": { "type": "string", "minLength": 1, "maxLength": 10000 }, "createdAt": { "$ref": "#/$defs/date" }, "updatedAt": { "$ref": "#/$defs/date" },
+        "archivedAt": { "$ref": "#/$defs/date" }, "notes": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/note" } }
+      }
+    }
+  }
+}
