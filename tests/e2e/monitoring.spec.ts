@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { LANGUAGE_KEY } from '../../src/i18n/preferences'
 import { emptyMonitoringBucket } from '../../src/domain/monitoring'
-import { assertNoOverflow, projectLocale, setupWorkspace, stateKey, text } from './localeFixtures'
+import { assertNoOverflow, enterDemo, projectLocale, setupWorkspace, stateKey, text } from './localeFixtures'
 
 test('monitoring separates simulated activity and preserves ticket data', async ({ page }, info) => {
   const locale = projectLocale(info)
@@ -48,8 +48,7 @@ test('review corrections and rejection send metadata only after explicit actions
     events.push(route.request().postDataJSON() as Record<string, unknown>)
     await route.fulfill({ status: 200, json: { status: 'recorded', duplicate: false } })
   })
-  await page.goto('/')
-  await page.getByRole('button', { name: text(locale, 'workspace.tryDemo'), exact: true }).click()
+  await enterDemo(page, locale)
   const before = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), stateKey)
   const ticket = before.demoTickets[0] as { id: string; priority: 'low' | 'medium' | 'high' }
   const suggested = ticket.priority === 'high' ? 'medium' : 'high'
@@ -79,8 +78,7 @@ test('review corrections and rejection send metadata only after explicit actions
 test('a static HTML feedback fallback does not claim feedback was recorded', async ({ page }, info) => {
   const locale = projectLocale(info)
   await page.addInitScript(({ language, key }) => localStorage.setItem(key, language), { language: locale, key: LANGUAGE_KEY })
-  await page.goto('/')
-  await page.getByRole('button', { name: text(locale, 'workspace.tryDemo'), exact: true }).click()
+  await enterDemo(page, locale)
   const ticketId = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').demoTickets[0].id as string, stateKey)
   await page.goto(`/tickets/${ticketId}`)
   await page.route('**/api/monitoring/feedback', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>SPA fallback</title>' }))

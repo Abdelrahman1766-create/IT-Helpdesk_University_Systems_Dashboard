@@ -83,7 +83,14 @@ test('new live tickets receive a review, require approval, and never send demo t
   expect(after.demoTickets).toEqual(before.demoTickets)
 
   await page.getByRole('button', { name: text(locale, 'workspace.demo'), exact: true }).click()
+  await expect.poll(() => page.evaluate((key) => {
+    const raw = localStorage.getItem(key)
+    if (!raw) return false
+    const data = JSON.parse(raw) as { dataMode?: string; demoTickets?: unknown[] }
+    return data.dataMode === 'demo' && Boolean(data.demoTickets?.length)
+  }, stateKey)).toBe(true)
   await page.goto('/tickets/new')
+  await expect(page.getByText(text(locale, 'tickets.demoTicket'), { exact: true })).toBeVisible()
   await page.locator('[name="requesterName"]').fill('Demo Requester')
   await page.locator('[name="department"]').fill('Example')
   await page.locator('[name="title"]').fill('Demo workflow request')

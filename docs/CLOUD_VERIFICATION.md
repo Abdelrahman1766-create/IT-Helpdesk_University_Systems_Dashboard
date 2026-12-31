@@ -2,7 +2,26 @@
 
 ## Status
 
-The latest [manual GitHub Actions run #2](https://github.com/Abdelrahman1766-create/IT-Helpdesk_University_Systems_Dashboard/actions/runs/52993977502) on 2026-12-31 used commit `123d61cc5d704466bdddcc6f15ba5b0309ddd97a`. Real integration **passed**; the simulated-response browser job **failed**. These are cloud results, not local inference. The diagnostic and grounding changes in this working tree have **not** been run in GitHub Actions, committed, or deployed.
+The third cloud report supplied by the user identifies seven browser failures and confirms a third real Ollama evaluation with all eight priority outputs absent. Its run ID, raw Ollama JSON, full sanitized artifact and memory measurements were not supplied here. The changes below are local only and have not been cloud-verified, committed, pushed, or deployed. The latest independently documented run remains [manual GitHub Actions run #2](https://github.com/Abdelrahman1766-create/IT-Helpdesk_University_Systems_Dashboard/actions/runs/52993977502) on 2026-12-31 at `123d61cc5d704466bdddcc6f15ba5b0309ddd97a`.
+
+### Third report: focused diagnosis
+
+| Failure | Projects reported | Verified code path | Classification |
+| --- | --- | --- | --- |
+| `ai.spec.ts:64`, demo ticket index undefined | English and French desktop | `tryDemo` awaits lazy locale-pack import before `saveWorkspace`; the test read LocalStorage immediately after click, before navigation or persisted demo state | Test synchronization defect |
+| `automation.spec.ts:92`, demo label absent | Russian and French | `WorkspaceBar.switchMode` awaits demo-pack import; the test navigated to the form immediately after click. `TicketForm` renders the label only when persisted `dataMode` is `demo` | Test synchronization defect |
+| `monitoring.spec.ts:54`, demo ticket index undefined | French | Same immediate storage read after asynchronous `tryDemo` | Test synchronization defect |
+| `monitoring.spec.ts:84`, demo ticket index undefined | English and French | Same immediate storage read after asynchronous `tryDemo` | Test synchronization defect |
+
+These seven reported failures align with an observable race in the tests; they do not prove a separate app persistence defect. The shared `enterDemo` fixture now waits for dashboard navigation **and** a persisted demo workspace with tickets. The workspace fixture waits for its persisted workspace, and the automation test waits for persisted demo mode before reloading the form. It still checks that only demo tickets changed and the live ticket stayed untouched. No sleeps, retries around assertions, or relaxed expected values were added. Browser confirmation remains pending a cloud run.
+
+All three reported real Ollama runs returned `suggestedPriority: null` in the sanitized case records. The eight labeled cases contain six concrete priorities and two justified abstentions; observed assigned-priority accuracy is therefore **0/6**, not 2/8. The service schema permits `low`, `medium`, or `high` and allows omission; validation rejects an explicit `null`. After validation the only confidence filter deletes `suggestedCategory`, not `suggestedPriority`; the HTTP handler sends the result unchanged, and the harness reads `suggestedPriority ?? null`. This traces the missing priority to model omission in a **valid** response, absent an unobserved upstream payload discrepancy. The actual raw Ollama `message.content` was not retained, so its exact bytes and reasoning cannot be inspected retrospectively. The revised general priority rubric clarifies impact and workarounds without embedding fixture answers. Its effectiveness is unmeasured until another real run.
+
+For RAG, the third report again confirms retrieval and citation matching but no validated `sourceEvidence` quote. With a valid analysis response, an absent quote means the model omitted it; a present but invalid quote would fail validation instead. The service replaces `suggestedSolution` with a localized withholding message when sources exist and no quote is present. The cloud harness now separately records evidence presence, exact quote matching, and whether the unsupported procedure was withheld; it fails if the latter is false. Matching an exact quote still does **not** prove that every generated action is semantically supported, especially across languages, so `answerGroundingVerified` remains false. Raw generation and semantic faithfulness remain unverified.
+
+**Local validation of this stabilization:** `npm run typecheck` passed, `npm run lint` passed, `npm test` passed (208/208 in 14 files), and `npm run build` passed. The added unit case proves that a valid omitted priority remains absent while explicit JSON `null` is rejected. The modified Playwright tests and cloud harness have not been executed locally or in a new cloud run; their outcomes remain pending. `git diff --check` reported no whitespace errors. No Ollama, n8n, or browser process was started on the laptop.
+
+### Prior run #2
 
 | Latest observed result | Actual value |
 | --- | --- |
@@ -63,7 +82,7 @@ After a future approved fix is merged, open **Actions > Cloud integration verifi
 
 ## Known limitations and follow-up
 
-- All seven browser failures from run #2 remain unidentified individually. English and French desktop projects need a diagnostic rerun; inferred CSS or localization causes are not accepted as proven root causes. No local browser test was run for this follow-up because of the laptop memory constraint.
+- Run #2's seven browser failures remain unidentified individually because its reporter discarded test identities; the third report supplies seven named failures, but those records cannot be assumed to map one-to-one to run #2. The synchronization fixes still require a cloud browser rerun. No local browser test was run because of the laptop memory constraint.
 - The new fail-closed RAG behavior has mocked/unit coverage only. Run #2 still returned no evidence quote, so real Qwen3 answer faithfulness remains unverified. The initial priority rubric did **not** improve priority assignments on the eight real cases: all were omitted again. Another approved cloud run is needed to measure any later prompt change. If n8n import/publication, its local HTTP-node access, Ollama installation, or browser setup differs on a future runner image, the job should fail and the failure should be documented from its logs.
 - The real n8n failure/retry uses a deliberately unavailable Ollama process. It verifies the webhook reached the backend through a failed provider counter, but does not exercise every possible n8n node error or retry after a network partition.
 - The browser's ticket-preservation check uses simulated responses. The real-service job verifies input objects remain unchanged, but cannot inspect browser LocalStorage; a single browser-to-real-provider end-to-end run remains unverified.

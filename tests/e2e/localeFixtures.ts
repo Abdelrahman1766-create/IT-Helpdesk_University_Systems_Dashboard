@@ -1,4 +1,4 @@
-import type { Page, TestInfo } from '@playwright/test'
+import { expect, type Page, type TestInfo } from '@playwright/test'
 import { messages, type MessageKey } from '../../src/i18n/catalogs'
 import { normalizeLocale } from '../../src/i18n/preferences'
 import { migrateLegacy, STORAGE_KEY } from '../../src/services/persistence'
@@ -41,6 +41,22 @@ export const setupWorkspace = async (page: Page, locale: SupportedLocale) => {
   await page.getByLabel(text(locale, 'workspace.name'), { exact: true }).fill('Customer Desk')
   await page.getByLabel(text(locale, 'workspace.template'), { exact: true }).selectOption('e-commerce')
   await page.getByRole('button', { name: text(locale, 'workspace.create'), exact: true }).click()
+  await expect.poll(() => page.evaluate((key) => {
+    const raw = localStorage.getItem(key)
+    return raw ? Boolean((JSON.parse(raw) as { workspace?: unknown }).workspace) : false
+  }, stateKey)).toBe(true)
+}
+
+export const enterDemo = async (page: Page, locale: SupportedLocale) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: text(locale, 'workspace.tryDemo'), exact: true }).click()
+  await expect(page).toHaveURL('/dashboard')
+  await expect.poll(() => page.evaluate((key) => {
+    const raw = localStorage.getItem(key)
+    if (!raw) return false
+    const data = JSON.parse(raw) as { workspace?: unknown; dataMode?: string; demoTickets?: unknown[] }
+    return Boolean(data.workspace && data.dataMode === 'demo' && data.demoTickets?.length)
+  }, stateKey)).toBe(true)
 }
 
 export const assertNoOverflow = async (page: Page) => {

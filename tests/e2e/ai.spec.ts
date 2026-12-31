@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { LANGUAGE_KEY } from '../../src/i18n/preferences'
-import { projectLocale, stateKey, text } from './localeFixtures'
+import { enterDemo, projectLocale, stateKey, text } from './localeFixtures'
 
 test.beforeEach(async ({ page }, info) => {
   await page.addInitScript(({ locale, dark, key }) => {
@@ -12,9 +12,7 @@ test.beforeEach(async ({ page }, info) => {
 test('AI demo analysis requires explicit review before any ticket change', async ({ page }, info) => {
   test.setTimeout(90000)
   const locale = projectLocale(info)
-  await page.goto('/')
-  await page.getByRole('button', { name: text(locale, 'workspace.tryDemo'), exact: true }).click()
-  await expect(page).toHaveURL('/dashboard')
+  await enterDemo(page, locale)
   await expect(page.locator('.stats-grid')).toBeVisible()
   const before = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), stateKey)
   const ticket = before.demoTickets[0] as { id: string; priority: string; notes: unknown[] }
@@ -44,9 +42,7 @@ test('AI demo analysis requires explicit review before any ticket change', async
 
 test('AI analysis shows a retryable error when its service is offline', async ({ page }, info) => {
   const locale = projectLocale(info)
-  await page.goto('/')
-  await page.getByRole('button', { name: text(locale, 'workspace.tryDemo'), exact: true }).click()
-  await expect(page).toHaveURL('/dashboard')
+  await enterDemo(page, locale)
   const ticketId = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').demoTickets[0].id as string, stateKey)
   await page.goto(`/tickets/${ticketId}`)
   const original = await page.evaluate((key) => localStorage.getItem(key), stateKey)
@@ -59,8 +55,7 @@ test('AI analysis shows a retryable error when its service is offline', async ({
 
 test('a static SPA HTML fallback is reported as unavailable AI, never as analysis', async ({ page }, info) => {
   const locale = projectLocale(info)
-  await page.goto('/')
-  await page.getByRole('button', { name: text(locale, 'workspace.tryDemo'), exact: true }).click()
+  await enterDemo(page, locale)
   const ticketId = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').demoTickets[0].id as string, stateKey)
   await page.goto(`/tickets/${ticketId}`)
   const original = await page.evaluate((key) => localStorage.getItem(key), stateKey)
@@ -73,9 +68,7 @@ test('a static SPA HTML fallback is reported as unavailable AI, never as analysi
 
 test('AI review explains a withheld category without changing the ticket', async ({ page }, info) => {
   const locale = projectLocale(info)
-  await page.goto('/')
-  await page.getByRole('button', { name: text(locale, 'workspace.tryDemo'), exact: true }).click()
-  await expect(page).toHaveURL('/dashboard')
+  await enterDemo(page, locale)
   const ticketId = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').demoTickets[0].id as string, stateKey)
   await page.goto(`/tickets/${ticketId}`)
   const original = await page.evaluate((key) => localStorage.getItem(key), stateKey)

@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
+import { ungroundedSolution } from '../../server/aiService'
 import { isAiAnalysisResponse } from '../../src/domain/aiAnalysis'
 import type { AiInput } from '../../src/domain/aiContract'
 import { scoreEvaluation, type EvaluationCase, type EvaluationPrediction } from '../../src/domain/aiEvaluation'
@@ -94,7 +95,8 @@ const run = async () => {
   const predictions: EvaluationPrediction[] = []
   const casesReport: Array<{ caseNumber: number; caseId: string; locale: string; status: string; durationMs: number;
     expectedCategory: string | null; category: string | null; expectedPriority: string | null; priority: string | null;
-    priorityMatched: boolean; citedDocument: boolean; evidenceQuoteMatched: boolean }> = []
+    priorityMatched: boolean; citedDocument: boolean; sourceEvidencePresent: boolean;
+    evidenceQuoteMatched: boolean; unsupportedProcedureWithheld: boolean | null }> = []
   let citations: Array<{ documentId: string; chunkId: string }> = []
   let evidenceQuoteMatched = false
   for (const [index, item] of cases.entries()) {
@@ -104,7 +106,9 @@ const run = async () => {
     let category: string | null = null
     let priority: string | null = null
     let citedDocument = false
+    let sourceEvidencePresent = false
     let caseEvidenceMatched = false
+    let unsupportedProcedureWithheld: boolean | null = null
     try {
       const response = await post('/api/ai/analyze', inputFor(item, index))
       assert(response.status === 200 && isAiAnalysisResponse(response.body, categoryIds), 'invalid_analysis_response')
@@ -115,8 +119,13 @@ const run = async () => {
       priority = response.body.analysis.suggestedPriority ?? null
       citedDocument = response.body.sources?.some((source) => source.documentId === documentId) ?? false
       const evidence = response.body.analysis.sourceEvidence
+      sourceEvidencePresent = Boolean(evidence)
       caseEvidenceMatched = Boolean(evidence && response.body.sources?.some((source) =>
         source.documentId === evidence.documentId && source.chunkId === evidence.chunkId && source.excerpt.includes(evidence.quote)))
+      if (response.body.sources?.length && !evidence) {
+        unsupportedProcedureWithheld = response.body.analysis.suggestedSolution === ungroundedSolution[item.locale]
+        assert(unsupportedProcedureWithheld, 'ungrounded_procedure_exposed')
+      }
       if (index === 0) {
         citations = (response.body.sources ?? []).map(({ documentId, chunkId }) => ({ documentId, chunkId }))
         evidenceQuoteMatched = caseEvidenceMatched
@@ -130,7 +139,7 @@ const run = async () => {
     casesReport.push({ caseNumber: index + 1, caseId: item.id, locale: item.locale, status, durationMs,
       expectedCategory: item.expectedCategory, category, expectedPriority: item.expectedPriority, priority,
       priorityMatched: status === 'valid' && priority === item.expectedPriority, citedDocument,
-      evidenceQuoteMatched: caseEvidenceMatched })
+      sourceEvidencePresent, evidenceQuoteMatched: caseEvidenceMatched, unsupportedProcedureWithheld })
     predictions.push({ id: item.id, category: status === 'valid' ? category : 'invalid',
       priority: status === 'valid' ? priority : 'invalid' })
     sample()
@@ -139,8 +148,10 @@ const run = async () => {
   report.evaluation = { ...score, validResponses: casesReport.filter((item) => item.status === 'valid').length,
     meanDurationMs: Math.round(casesReport.reduce((sum, item) => sum + item.durationMs, 0) / casesReport.length), cases: casesReport }
   report.rag = { retrieved: true, sourceAvailable: true, expectedDocumentId: documentId, citations,
-    citationMatchesRetrievedDocument: casesReport[0]?.citedDocument === true, evidenceQuoteMatched,
-    answerGroundingVerified: false }
+    citationMatchesRetrievedDocument: casesReport[0]?.citedDocument === true,
+    sourceEvidencePresent: casesReport[0]?.sourceEvidencePresent === true, evidenceQuoteMatched,
+    unsupportedProcedureWithheld: casesReport[0]?.unsupportedProcedureWithheld,
+    rawModelOutputAvailable: false, answerGroundingVerified: false }
   stages.push('sequential_real_ollama_evaluation')
   assert(casesReport[0]?.citedDocument, 'rag_citation_missing')
 
