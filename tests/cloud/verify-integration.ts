@@ -92,7 +92,9 @@ const run = async () => {
   stages.push('knowledge_ingestion_and_retrieval')
 
   const predictions: EvaluationPrediction[] = []
-  const casesReport: Array<{ caseNumber: number; locale: string; status: string; durationMs: number; category?: string | null; priority?: string | null; citedDocument?: boolean; evidenceQuoteMatched?: boolean }> = []
+  const casesReport: Array<{ caseNumber: number; caseId: string; locale: string; status: string; durationMs: number;
+    expectedCategory: string | null; category: string | null; expectedPriority: string | null; priority: string | null;
+    priorityMatched: boolean; citedDocument: boolean; evidenceQuoteMatched: boolean }> = []
   let citations: Array<{ documentId: string; chunkId: string }> = []
   let evidenceQuoteMatched = false
   for (const [index, item] of cases.entries()) {
@@ -125,7 +127,9 @@ const run = async () => {
       if (status === 'memory_safety_stop') throw error
     }
     const durationMs = Math.round(performance.now() - started)
-    casesReport.push({ caseNumber: index + 1, locale: item.locale, status, durationMs, category, priority, citedDocument,
+    casesReport.push({ caseNumber: index + 1, caseId: item.id, locale: item.locale, status, durationMs,
+      expectedCategory: item.expectedCategory, category, expectedPriority: item.expectedPriority, priority,
+      priorityMatched: status === 'valid' && priority === item.expectedPriority, citedDocument,
       evidenceQuoteMatched: caseEvidenceMatched })
     predictions.push({ id: item.id, category: status === 'valid' ? category : 'invalid',
       priority: status === 'valid' ? priority : 'invalid' })

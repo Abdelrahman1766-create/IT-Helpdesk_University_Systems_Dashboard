@@ -35,7 +35,7 @@ jobs:
             --project=desktop-light --project=mobile-dark --reporter=json > "$RUNNER_TEMP/playwright-raw.json"
           result=$?
           mkdir -p reports
-          npx tsx tests/cloud/summarize-playwright.ts "$RUNNER_TEMP/playwright-raw.json" reports/browser.json || exit 1
+          npx tsx tests/cloud/summarize-playwright.ts "$RUNNER_TEMP/playwright-raw.json" reports/browser.json reports/browser-results.json || exit 1
           exit "$result"
       - name: Record browser job status
         if: always()
@@ -51,6 +51,7 @@ jobs:
           name: helpdesk-browser-sanitized
           path: |
             reports/browser.json
+            reports/browser-results.json
             reports/browser-status.json
           if-no-files-found: warn
           retention-days: 3

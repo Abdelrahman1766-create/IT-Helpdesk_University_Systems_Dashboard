@@ -37,6 +37,7 @@ export const aiTicketAnalysisSchema = {
     confidence: { type: 'number', minimum: 0, maximum: 1 },
     humanReviewRequired: { const: true },
     sourceEvidence: { type: 'object', additionalProperties: false,
+      description: 'Include only when the quoted substring from the cited retrieved chunk directly supports suggestedSolution; omit otherwise.',
       required: ['documentId', 'chunkId', 'quote'], properties: {
         documentId: { type: 'string' }, chunkId: { type: 'string' }, quote: { type: 'string', minLength: 12, maxLength: 240 },
       } },

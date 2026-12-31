@@ -16,8 +16,15 @@ export const scoreEvaluation = (cases: readonly EvaluationCase[], predictions: r
   if (byId.size !== predictions.length || cases.some((item) => !byId.has(item.id)) || predictions.length !== cases.length) throw new Error('incomplete_predictions')
   const categoryCorrect = cases.filter((item) => byId.get(item.id)?.category === item.expectedCategory).length
   const priorityCorrect = cases.filter((item) => byId.get(item.id)?.priority === item.expectedPriority).length
+  const priorityAssignmentsExpected = cases.filter((item) => item.expectedPriority !== null).length
+  const priorityAssignmentsCorrect = cases.filter((item) => item.expectedPriority !== null && byId.get(item.id)?.priority === item.expectedPriority).length
+  const priorityAbstentionsExpected = cases.length - priorityAssignmentsExpected
+  const priorityAbstentionsCorrect = cases.filter((item) => item.expectedPriority === null && byId.get(item.id)?.priority === null).length
   const abstentionsCorrect = cases.filter((item) => item.expectedCategory === null && byId.get(item.id)?.category === null).length
   return { total: cases.length, categoryCorrect, categoryAccuracy: cases.length ? categoryCorrect / cases.length : 0,
     priorityCorrect, priorityAccuracy: cases.length ? priorityCorrect / cases.length : 0,
+    priorityAssignmentsExpected, priorityAssignmentsCorrect,
+    priorityAssignmentAccuracy: priorityAssignmentsExpected ? priorityAssignmentsCorrect / priorityAssignmentsExpected : 0,
+    priorityAbstentionsExpected, priorityAbstentionsCorrect,
     abstentionsCorrect, abstentionsExpected: cases.filter((item) => item.expectedCategory === null).length }
 }

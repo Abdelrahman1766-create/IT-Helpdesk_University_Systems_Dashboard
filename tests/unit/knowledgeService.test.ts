@@ -79,12 +79,32 @@ describe('local lexical knowledge base', () => {
     const result = await analyzeTicket(fixture(), { AI_PROVIDER: 'ollama' }, fetcher as typeof fetch, service)
     expect(result.mode).toBe('ollama')
     expect(result.sources?.[0]?.documentId).toBe(doc.id)
+    expect(result.analysis.suggestedSolution).not.toBe('Check the cable.')
     expect(isAiAnalysisResponse(result, new Set(['hardware']))).toBe(true)
     expect(isAiAnalysisResponse({ ...result, mode: 'demo' }, new Set(['hardware']))).toBe(false)
     expect(fetcher).toHaveBeenCalledOnce()
     const demo = await analyzeTicket(fixture(), { AI_PROVIDER: 'demo' }, fetcher as typeof fetch, service)
     expect(demo.sources).toBeUndefined()
     expect(fetcher).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['en', /source-backed/u], ['ar', /المصادر/u], ['ru', /источником/u], ['fr', /source/u],
+  ] as const)('withholds an ungrounded procedure in %s while retaining retrieved context', async (locale, wording) => {
+    const { service } = setup()
+    service.add(article({ content: 'External monitor no signal after docking. Check the display cable and input setting.' }))
+    const input = { ...fixture(), preferredOutputLanguage: locale }
+    const fetcher = vi.fn(async () => Response.json({ message: { content: JSON.stringify({
+      summary: 'A monitor needs inspection.', suggestedSolution: 'Replace every workstation immediately.',
+      suggestedResponse: 'We will review this issue.', explanation: 'A local guide was retrieved.',
+      confidence: 0.8, humanReviewRequired: true,
+    }) } }))
+    const result = await analyzeTicket(input, { AI_PROVIDER: 'ollama' }, fetcher as typeof fetch, service)
+    expect(result.sources).toHaveLength(1)
+    expect(result.analysis.suggestedSolution).toMatch(wording)
+    expect(result.analysis.suggestedSolution).not.toContain('Replace every workstation')
+    expect(result.analysis.sourceEvidence).toBeUndefined()
+    expect(result.analysis.humanReviewRequired).toBe(true)
   })
 
   it.each(['en', 'ar', 'ru', 'fr'] as const)('requires a verbatim, source-matched evidence quote for %s', async (locale) => {
@@ -100,7 +120,7 @@ describe('local lexical knowledge base', () => {
       sourceEvidence: { documentId: doc.id, chunkId: source.chunkId, quote } }
     const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
       const request = JSON.parse(String(init?.body)) as { messages: Array<{ content: string }>; format: { properties: Record<string, unknown> } }
-      expect(request.messages[0]?.content).toContain('verbatim quote copied from that excerpt')
+      expect(request.messages[0]?.content).toContain('verbatim quote copied from the excerpt')
       expect(request.messages[1]?.content).toContain(quote)
       expect(request.format.properties).toHaveProperty('sourceEvidence')
       return Response.json({ message: { content: JSON.stringify(analysis) } })

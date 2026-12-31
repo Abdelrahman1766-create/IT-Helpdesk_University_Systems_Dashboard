@@ -2,7 +2,37 @@
 
 ## Status
 
-The first [manual GitHub Actions run](https://github.com/Abdelrahman1766-create/IT-Helpdesk_University_Systems_Dashboard/actions/runs/52988665650) on 2026-12-31 used commit `78cd78514c4212050db438a1f28d699a9fdc6dd2`. The real integration job **passed**; the simulated-response browser job **failed**. The report below is from that run, not from local inference. The follow-up fixes in this working tree have **not** been run in GitHub Actions and are not deployed.
+The latest [manual GitHub Actions run #2](https://github.com/Abdelrahman1766-create/IT-Helpdesk_University_Systems_Dashboard/actions/runs/52993977502) on 2026-12-31 used commit `123d61cc5d704466bdddcc6f15ba5b0309ddd97a`. Real integration **passed**; the simulated-response browser job **failed**. These are cloud results, not local inference. The diagnostic and grounding changes in this working tree have **not** been run in GitHub Actions, committed, or deployed.
+
+| Latest observed result | Actual value |
+| --- | --- |
+| Browser | 65 passed, 7 failed out of 72; English desktop light 11/14, French desktop dark 10/14, Arabic mobile dark 14/14, Russian mobile light 14/14, workspace desktop light and mobile dark 8/8 each |
+| Browser failures | Seven records: English `other`, `navigation_or_network`, `other`; French `other`, `timeout`, `navigation_or_network`, `other`. Every test name was `unidentified_test`, file/line `null`, and stack frames empty. |
+| Real inference | Ollama `qwen3:1.7b`; 8/8 schema-valid responses; mean 15,132 ms per case; category 7/8 (87.5%); priority 2/8 (25%) including two correct omissions, but **0/6 correct assigned priorities** |
+| RAG | Document retrieved and referenced in case 1; `evidenceQuoteMatched: false`, `answerGroundingVerified: false`. A source reference is not evidence that the suggested action follows from it. |
+| n8n | Webhook completed, duplicate suppressed, demo rejected, human-review flag present, input unchanged; induced Ollama failure and retry completed in two attempts. |
+| Resources | Lowest sampled available memory 12,577 MiB; 37 samples. `memoryPeakMiB` remained null, so peak usage is unknown. |
+
+### Priority case audit (run #2)
+
+| Case | Language | Expected | Actual | Correct? |
+| --- | --- | --- | --- | --- |
+| `en-hardware` | English | medium | none | no |
+| `en-ambiguous` | English | none | none | yes |
+| `ar-network` | Arabic | high | none | no |
+| `ar-software` | Arabic | medium | none | no |
+| `ru-hardware` | Russian | low | none | no |
+| `ru-ambiguous` | Russian | none | none | yes |
+| `fr-network` | French | high | none | no |
+| `fr-software` | French | medium | none | no |
+
+The evaluation scorer compares `null` to `null` for both ambiguous cases. Thus 2/8 is arithmetically correct; it is **not** evidence that the model assigned any priority correctly. The old `abstentionsCorrect` field counts *category* abstentions, not priority abstentions. The revised scorer and report add explicit priority-assignment and priority-abstention metrics plus each case's expected label; fixture labels are unchanged.
+
+**Why the seven names are unavailable:** The job wrote the raw Playwright JSON only to `$RUNNER_TEMP/playwright-raw.json` and uploaded a counts-only artifact. The new summary parser expected `tests/e2e/ai.spec.ts`, but Playwright's JSON reporter actually emits `ai.spec.ts` relative to `testDir`; it therefore discarded file/line/title and in-repository stack frames. The downloaded job log has no test errors because stdout was redirected. None of the seven test names, exact messages, or UI root causes can be reconstructed from this run. The revised workflow keeps raw JSON transient on the runner and uploads a **structurally complete, sanitized Playwright JSON copy**, including all attempts and actionable redacted messages/stacks. Configuration structure remains, but environment values, stdout/stderr and attachment bodies are masked. Its effectiveness awaits an approved cloud rerun; error text may still include fictional UI content, so CI must continue using fictional data only.
+
+### Earlier run
+
+The first [manual GitHub Actions run #1](https://github.com/Abdelrahman1766-create/IT-Helpdesk_University_Systems_Dashboard/actions/runs/52988665650) used commit `78cd78514c4212050db438a1f28d699a9fdc6dd2`. It passed real integration but failed 6 of 72 simulated browser tests. Its baseline figures follow for comparison.
 
 | Observed result | Actual value |
 | --- | --- |
@@ -13,7 +43,7 @@ The first [manual GitHub Actions run](https://github.com/Abdelrahman1766-create/
 | n8n | Webhook completed, duplicate suppressed, demo rejected, human-review flag present, input unchanged; an induced Ollama failure and retry completed in two attempts. |
 | Resources | Lowest sampled available memory 12,232 MiB; 38 samples. `memoryPeakMiB` was null, so peak usage is unknown. |
 
-**Unavailable browser details:** The original `browser.json` contains counts per project only, and the downloaded job log contains no Playwright failure text because raw JSON was redirected to a temporary file and not uploaded. The exact six test names, error messages and stack traces cannot be recovered from this run. No specific UI defect can honestly be attributed to an individual failed test yet. This working-tree change adds source-allowlisted test identities, error classes and repository-only stack frames to future sanitized reports; raw messages and ticket content remain excluded. A new approved cloud run is required to identify and fix the six specific browser failures.
+The first run also uploaded counts only. Its exact six test names, messages and stacks are unavailable for the same reason. Neither run justifies a specific English/French UI fix yet.
 
 ## Trigger and cost boundary
 
@@ -29,12 +59,12 @@ After a future approved fix is merged, open **Actions > Cloud integration verifi
 
 ## Interpreting reports
 
-`browser.json` is labeled `simulated-browser-responses`. The first run's artifact contains only counts. The revised reporter adds a bounded list of failed projects, static source-verified test titles, source lines, error classes and in-repository stack locations, but not raw messages, screenshots or ticket content. `integration.json` records its configured provider separately from a provider/model actually observed in a valid response. It contains case numbers, locales, predicted neutral IDs, validity, timings, aggregate category/priority accuracy, citation document/chunk IDs, observed success/failure/retry states, input-unchanged checks, and available/peak memory in MiB. The revised harness additionally records whether a model-provided evidence quote exactly matches the cited retrieved excerpt. That verifies quote provenance, **not** semantic support for the entire answer; `answerGroundingVerified` stays false until a human or stronger evaluation verifies it. It does **not** claim to have inspected browser LocalStorage in the real-service job. Failed or invalid inference counts as incorrect. A `passed` integration job means valid execution, **not** that accuracy met a quality threshold. Human review is required by validated real outputs and separately enforced in the simulated browser tests; no reply-sending feature exists. The bridge and aggregate monitoring prove a webhook round trip, not a separately audited n8n database execution count. The fictional dataset is small and not representative of production performance.
+`browser.json` is labeled `simulated-browser-responses`. Runs #1 and #2 contain only counts plus, in #2, anonymous error classes. The revised reporter adds static source-verified test titles, source lines and in-repository stack locations. A separate `browser-results.json` retains the Playwright JSON structure and every test result/attempt, with redacted error messages/stacks and sensitive values masked. `integration.json` records its configured provider separately from a provider/model actually observed in a valid response. The revised harness includes each fictional case's expected and actual priority, assignment/abstention metrics, and exact-quote provenance. A matching quote proves only that the quoted text occurs in the retrieved chunk, **not** semantic support for the entire answer; `answerGroundingVerified` stays false until human or stronger evaluation verifies it. It does **not** claim to have inspected browser LocalStorage in the real-service job. Failed or invalid inference counts as incorrect. A `passed` integration job means valid execution, **not** that accuracy met a quality threshold. Human review remains mandatory; no reply-sending feature exists. The bridge and aggregate monitoring prove a webhook round trip, not a separately audited n8n database execution count. The fictional dataset is small and not representative of production performance.
 
 ## Known limitations and follow-up
 
-- The six browser failures from the first run remain unidentified individually. English and French desktop projects need a diagnostic rerun; inferred CSS or localization causes are not accepted as proven root causes. No local browser test was run for this follow-up because of the laptop memory constraint.
-- The priority rubric and evidence-quote boundary have only mocked/unit coverage in this follow-up. Their effect on real Qwen3 accuracy and answer faithfulness remains unmeasured until another approved cloud run. If n8n import/publication, its local HTTP-node access, Ollama installation, or browser setup differs on a future runner image, the job should fail and the failure should be documented from its logs.
+- All seven browser failures from run #2 remain unidentified individually. English and French desktop projects need a diagnostic rerun; inferred CSS or localization causes are not accepted as proven root causes. No local browser test was run for this follow-up because of the laptop memory constraint.
+- The new fail-closed RAG behavior has mocked/unit coverage only. Run #2 still returned no evidence quote, so real Qwen3 answer faithfulness remains unverified. The initial priority rubric did **not** improve priority assignments on the eight real cases: all were omitted again. Another approved cloud run is needed to measure any later prompt change. If n8n import/publication, its local HTTP-node access, Ollama installation, or browser setup differs on a future runner image, the job should fail and the failure should be documented from its logs.
 - The real n8n failure/retry uses a deliberately unavailable Ollama process. It verifies the webhook reached the backend through a failed provider counter, but does not exercise every possible n8n node error or retry after a network partition.
 - The browser's ticket-preservation check uses simulated responses. The real-service job verifies input objects remain unchanged, but cannot inspect browser LocalStorage; a single browser-to-real-provider end-to-end run remains unverified.
 - Resource checks run before and after setup stages, between model requests, and during workflow polling. They cannot preempt a short memory spike inside a single Ollama inference call; the runner's own limits remain the final safeguard.

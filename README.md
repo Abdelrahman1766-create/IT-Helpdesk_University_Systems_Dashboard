@@ -10,7 +10,7 @@ A multilingual, local-first helpdesk and AI implementation portfolio project. Op
 - Versioned, privacy-reduced AI input; server-side provider selection; structured, validated output; explicit human approval before ticket changes. Draft replies are never sent.
 - A local n8n webhook bridge with deduplication and retry, verified once with fictional data on a GitHub Actions runner; it has not been run on this memory-constrained laptop.
 - Lightweight knowledge ingestion and lexical retrieval for local Ollama, with source references displayed as review context, **not proven grounding**.
-- Aggregate-only AI monitoring with simulated/real provider separation and a fictional evaluation harness. One cloud run measured 75% category and 25% priority accuracy across eight real Qwen3 1.7B cases; these are small-fixture results, not production quality claims.
+- Aggregate-only AI monitoring with simulated/real provider separation and a fictional evaluation harness. The latest cloud run measured 87.5% category accuracy but no correct assigned priorities across eight real Qwen3 1.7B cases; these are small-fixture results, not production quality claims.
 
 ## Architecture
 
@@ -65,7 +65,7 @@ For real local inference, check available RAM first and follow the [Phase 1 setu
 
 ## Deployment Boundary
 
-The **manual, public-repository-only** GitHub Actions verification for real n8n/Ollama/RAG and browser regressions is described in [Cloud verification](docs/CLOUD_VERIFICATION.md). Its first run passed the real integration job but failed 6 of 72 simulated-response browser tests; the exact failures were not captured in the original sanitized artifact. This local follow-up has not been run in the cloud.
+The **manual, public-repository-only** GitHub Actions verification for real n8n/Ollama/RAG and browser regressions is described in [Cloud verification](docs/CLOUD_VERIFICATION.md). Its latest run passed the real integration job but failed 7 of 72 simulated-response browser tests; the exact test identities were not captured in that artifact. This local follow-up has not been run in the cloud.
 
 The current Vercel project remains a static Vite SPA. Its [`vercel.json`](vercel.json) provides a client-route fallback; it does not deploy the local Node server. Build with `npm run build` (`dist/` output) and verify direct navigation/refresh on a preview deployment before any separately approved production release. The AI API must first gain authentication, tenant authorization, rate limiting, secure persistent storage, observability and a separately designed deployment. A Vercel environment variable alone cannot turn the loopback process into a secure public API. See [Phase 5 readiness](docs/AI_PHASE5.md) and [Vercel's Vite guide](https://vercel.com/docs/frameworks/frontend/vite).
 
