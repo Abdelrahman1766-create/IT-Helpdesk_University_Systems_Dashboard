@@ -1,5 +1,7 @@
 # Phase 5: production readiness and portfolio review
 
+> Historical Phase 5 snapshot. Later fictional-data cloud verification passed both browser and real-integration jobs; see [the current cloud report](CLOUD_VERIFICATION.md). Use [the current LinkedIn description](LINKEDIN_PROJECT.md), not the older draft below.
+
 ## Decision
 
 **Portfolio-ready as a local-first frontend and AI engineering prototype; not production-ready as a public, multi-user AI helpdesk.** The current Vercel deployment remains a static Vite SPA. This phase did not deploy, commit, push or change the Agensi Skill package. No new provider, model, backend platform or paid dependency was introduced.
