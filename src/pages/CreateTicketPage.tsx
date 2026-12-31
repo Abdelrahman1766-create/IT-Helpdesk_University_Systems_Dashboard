@@ -1,25 +1,48 @@
 import { useLocale } from '../hooks/useLocale'
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { AnimatedPage } from '../components/AnimatedPage'
 import { Card } from '../components/Card'
 import { TicketForm } from '../components/TicketForm'
+import { createSingleTicketAiInput } from '../domain/analysisInput'
 import { useTicketStore } from '../hooks/useTicketStore'
 import type { TicketFormValues } from '../types/ticket'
 
 export const CreateTicketPage = () => {
-  const { t } = useLocale()
-  const { addTicket } = useTicketStore()
+  const { t, locale } = useLocale()
+  const { addTicket, data } = useTicketStore()
   const [message, setMessage] = useState('')
+  const [createdId, setCreatedId] = useState('')
+  const [automation, setAutomation] = useState<'idle' | 'submitting' | 'queued' | 'failed'>('idle')
   const timer = useRef<number | undefined>(undefined)
+  const activeTicket = useRef('')
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const handleSubmit = (values: TicketFormValues) => {
     setMessage('')
+    setCreatedId('')
+    setAutomation('idle')
+    activeTicket.current = ''
     window.clearTimeout(timer.current)
     const result = addTicket(values)
     if (!result.ok) return false
     setMessage(result.value.reference)
+    setCreatedId(result.value.id)
+    activeTicket.current = result.value.id
+    setAutomation('idle')
+    if (result.value.origin === 'user' && data.dataMode === 'live') {
+      setAutomation('submitting')
+      try {
+        const nextData = { ...data, tickets: [result.value, ...data.tickets] }
+        const input = createSingleTicketAiInput(nextData, result.value, locale, t)
+        void fetch('/api/automation/tickets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) })
+          .then((response) => {
+            if (activeTicket.current === result.value.id) setAutomation(response.ok ? 'queued' : 'failed')
+          })
+          .catch(() => { if (activeTicket.current === result.value.id) setAutomation('failed') })
+      } catch { setAutomation('failed') }
+    }
     timer.current = window.setTimeout(() => setMessage(''), 6000)
     return true
   }
@@ -39,6 +62,10 @@ export const CreateTicketPage = () => {
             <span>{t('tickets.created')} <bdi dir="ltr">{message}</bdi></span>
           </div>
         )}
+        {createdId && <p className="automation-create-status" role="status">
+          {automation !== 'idle' && <span>{t(`automation.${automation}`)} </span>}
+          <Link to={`/tickets/${createdId}`}>{t('automation.openTicket')}</Link>
+        </p>}
         <TicketForm onSubmit={handleSubmit} />
       </Card>
     </AnimatedPage>

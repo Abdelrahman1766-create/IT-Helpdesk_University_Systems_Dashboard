@@ -1,0 +1,10 @@
+[
+  {"id":"en-hardware","locale":"en","title":"Projector lamp fails to light","description":"The projector powers on but the lamp remains dark. Its lamp warning LED is lit.","expectedCategory":"hardware","expectedPriority":"medium"},
+  {"id":"en-ambiguous","locale":"en","title":"Portal is unavailable","description":"I cannot open the portal. I have not checked connectivity or tried signing in yet.","expectedCategory":null,"expectedPriority":null},
+  {"id":"ar-network","locale":"ar","title":"انقطاع شبكة الواي فاي","description":"انقطع اتصال عدة أجهزة بشبكة الجامعة، بينما تعمل التطبيقات المحلية دون مشكلة.","expectedCategory":"network","expectedPriority":"high"},
+  {"id":"ar-software","locale":"ar","title":"تعطل برنامج التقويم","description":"يغلق برنامج التقويم عند تصدير ملف محلي، بينما يعمل الإنترنت بصورة طبيعية.","expectedCategory":"software","expectedPriority":"medium"},
+  {"id":"ru-hardware","locale":"ru","title":"Не работает кнопка мыши","description":"Правая кнопка мыши физически заедает на одном рабочем месте; другая мышь работает.","expectedCategory":"hardware","expectedPriority":"low"},
+  {"id":"ru-ambiguous","locale":"ru","title":"Не открывается система","description":"Система не открывается. Неизвестно, появляется ли ошибка входа или проблема с сетью.","expectedCategory":null,"expectedPriority":null},
+  {"id":"fr-network","locale":"fr","title":"Coupure du Wi-Fi du campus","description":"Plusieurs appareils perdent le réseau Wi-Fi en même temps, mais les programmes hors ligne fonctionnent.","expectedCategory":"network","expectedPriority":"high"},
+  {"id":"fr-software","locale":"fr","title":"L’application de calendrier se ferme","description":"L’application se ferme lors de l’export d’un fichier local. La connexion réseau fonctionne.","expectedCategory":"software","expectedPriority":"medium"}
+]

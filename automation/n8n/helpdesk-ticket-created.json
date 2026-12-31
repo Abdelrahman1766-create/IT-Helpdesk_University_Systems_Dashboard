@@ -1,0 +1,62 @@
+{
+  "name": "Helpdesk - review newly created ticket",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "helpdesk-ticket-created",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "2696c9cb-9896-4edf-8dcb-8300c04320b0",
+      "name": "New ticket webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [260, 300],
+      "webhookId": "8c60693e-646c-46c8-a36e-086b9bdbeac5"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/api/ai/analyze",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 75000
+        }
+      },
+      "id": "dd740c63-d088-4391-9fc6-cdb3756178df",
+      "name": "Analyze with local AI backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "id": "f15752df-e0d2-48bd-8489-b94ddcf40160",
+      "name": "Return recommendation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [780, 300]
+    }
+  ],
+  "connections": {
+    "New ticket webhook": {
+      "main": [[{ "node": "Analyze with local AI backend", "type": "main", "index": 0 }]]
+    },
+    "Analyze with local AI backend": {
+      "main": [[{ "node": "Return recommendation", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "active": false
+}

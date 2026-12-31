@@ -1,0 +1,171 @@
+name: Cloud integration verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      PLAYWRIGHT_CHANNEL: chromium
+      AI_PROVIDER: demo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run four-language browser regressions
+        id: regressions
+        shell: bash
+        run: |
+          set +e
+          npx playwright test tests/e2e/ai.spec.ts tests/e2e/automation.spec.ts tests/e2e/knowledge.spec.ts tests/e2e/monitoring.spec.ts tests/e2e/workspace.spec.ts \
+            --project=en-desktop-light --project=ar-mobile-dark --project=ru-mobile-light --project=fr-desktop-dark \
+            --project=desktop-light --project=mobile-dark --reporter=json > "$RUNNER_TEMP/playwright-raw.json"
+          result=$?
+          mkdir -p reports
+          npx tsx tests/cloud/summarize-playwright.ts "$RUNNER_TEMP/playwright-raw.json" reports/browser.json || exit 1
+          exit "$result"
+      - name: Record browser job status
+        if: always()
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.regressions.outcome }}
+        run: |
+          mkdir -p reports
+          printf '{"kind":"helpdesk-cloud-job-status","job":"browser","outcome":"%s"}\n' "$OUTCOME" > reports/browser-status.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: helpdesk-browser-sanitized
+          path: |
+            reports/browser.json
+            reports/browser-status.json
+          if-no-files-found: warn
+          retention-days: 3
+
+  real-integrations:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      AI_PROVIDER: ollama
+      OLLAMA_MODEL: qwen3:1.7b
+      OLLAMA_MAX_LOADED_MODELS: '1'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_CONTEXT_LENGTH: '2048'
+      N8N_HOST: 127.0.0.1
+      N8N_LISTEN_ADDRESS: 127.0.0.1
+      N8N_PORT: '5678'
+      N8N_PROTOCOL: http
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+      N8N_PERSONALIZATION_ENABLED: 'false'
+      N8N_VERSION_NOTIFICATIONS_ENABLED: 'false'
+      N8N_METRICS: 'false'
+      N8N_SSRF_PROTECTION_ENABLED: 'true'
+      N8N_SSRF_ALLOWED_IP_RANGES: 127.0.0.1/32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Prepare isolated service paths and check capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx tsx tests/cloud/check-resources.ts 3072 6144
+          printf 'N8N_USER_FOLDER=%s\n' "$RUNNER_TEMP/helpdesk-n8n-home" >> "$GITHUB_ENV"
+          printf 'KNOWLEDGE_STORE_PATH=%s\n' "$RUNNER_TEMP/helpdesk-knowledge.json" >> "$GITHUB_ENV"
+          printf 'AUTOMATION_LOG_PATH=%s\n' "$RUNNER_TEMP/helpdesk-automation.jsonl" >> "$GITHUB_ENV"
+          printf 'AI_MONITORING_PATH=%s\n' "$RUNNER_TEMP/helpdesk-monitoring.json" >> "$GITHUB_ENV"
+          printf 'AUTOMATION_WEBHOOK_URL=http://127.0.0.1:5678/webhook/helpdesk-ticket-created\n' >> "$GITHUB_ENV"
+      - name: Install pinned n8n and import the product workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/helpdesk-n8n" n8n@2.50.22 --no-save --no-audit --no-fund
+          npx tsx tests/cloud/check-resources.ts 3072 4096
+          key="$(openssl rand -hex 32)"
+          printf '::add-mask::%s\n' "$key"
+          export N8N_ENCRYPTION_KEY="$key"
+          printf 'N8N_ENCRYPTION_KEY=%s\n' "$key" >> "$GITHUB_ENV"
+          env -u N8N_ENCRYPTION_KEY npx tsx tests/cloud/prepare-workflow.ts "$RUNNER_TEMP/helpdesk-workflow.json"
+          "$RUNNER_TEMP/helpdesk-n8n/node_modules/.bin/n8n" import:workflow --input="$RUNNER_TEMP/helpdesk-workflow.json"
+          "$RUNNER_TEMP/helpdesk-n8n/node_modules/.bin/n8n" publish:workflow --id=helpdeskcloudverify001
+      - name: Start n8n and Ollama on loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/helpdesk-n8n/node_modules/.bin/n8n" start > "$RUNNER_TEMP/helpdesk-n8n.log" 2>&1 &
+          if ! command -v zstd > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq zstd
+          fi
+          env -u N8N_ENCRYPTION_KEY curl -fsSL https://ollama.com/install.sh |
+            env -u N8N_ENCRYPTION_KEY sh > "$RUNNER_TEMP/helpdesk-ollama-install.log" 2>&1
+          if systemctl list-unit-files ollama.service --no-legend 2>/dev/null | grep -q '^ollama.service'; then
+            sudo systemctl stop ollama || true
+            sudo systemctl disable ollama || true
+          fi
+          if curl -fsS http://127.0.0.1:11434/api/version > /dev/null 2>&1; then
+            echo 'Uncontrolled Ollama service is still listening' >&2
+            exit 1
+          fi
+          env -u N8N_ENCRYPTION_KEY npx tsx tests/cloud/check-resources.ts 3072 3072
+          env -u N8N_ENCRYPTION_KEY npx tsx tests/cloud/start-ollama.ts "$RUNNER_TEMP/helpdesk-ollama.pid"
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5678/healthz > /dev/null && curl -fsS http://127.0.0.1:11434/api/version > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:5678/healthz > /dev/null
+          curl -fsS http://127.0.0.1:11434/api/version > /dev/null
+          env -u N8N_ENCRYPTION_KEY npx tsx tests/cloud/check-resources.ts 3072 3072
+          env -u N8N_ENCRYPTION_KEY ollama pull qwen3:1.7b > "$RUNNER_TEMP/helpdesk-ollama-pull.log" 2>&1
+          env -u N8N_ENCRYPTION_KEY npx tsx tests/cloud/check-resources.ts 3072 1536
+      - name: Run real model, RAG, and n8n verification
+        id: integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          env -u N8N_ENCRYPTION_KEY npx tsx server/index.ts > "$RUNNER_TEMP/helpdesk-api.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8787/api/ai/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8787/api/ai/health > /dev/null
+          env -u N8N_ENCRYPTION_KEY npx tsx tests/cloud/check-resources.ts 3072 1536
+          env -u N8N_ENCRYPTION_KEY npx tsx tests/cloud/verify-integration.ts reports/integration.json
+      - name: Record integration job status
+        if: always()
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.integration.outcome }}
+        run: |
+          mkdir -p reports
+          printf '{"kind":"helpdesk-cloud-job-status","job":"real-integrations","outcome":"%s"}\n' "$OUTCOME" > reports/integration-status.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: helpdesk-integration-sanitized
+          path: |
+            reports/integration.json
+            reports/integration-status.json
+          if-no-files-found: warn
+          retention-days: 3

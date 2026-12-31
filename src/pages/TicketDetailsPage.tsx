@@ -12,6 +12,7 @@ import { CategoryTag } from '../components/CategoryTag'
 import { useLocale } from '../hooks/useLocale'
 import { LocalizedDate } from '../components/LocalizedDate'
 import { requesterLabel } from '../data/workspaceMessages'
+import { AiAnalysisPanel } from '../components/AiAnalysisPanel'
 
 export const TicketDetailsPage = () => {
   const { t, locale } = useLocale()
@@ -109,6 +110,8 @@ export const TicketDetailsPage = () => {
           />
         </Card>
       </section>
+
+      <AiAnalysisPanel key={`${ticket.id}-${locale}`} ticket={ticket} />
 
       <Card animated className="notes-card">
         <div className="panel-header">

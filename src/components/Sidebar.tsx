@@ -4,6 +4,8 @@ import {
   DatabaseBackup,
   Home,
   CircleHelp,
+  BookOpen,
+  Activity,
   LayoutDashboard,
   PlusCircle,
   Settings,
@@ -21,6 +23,8 @@ const navItems = [
   { to: '/tickets', label: 'nav.tickets', icon: ClipboardList },
   { to: '/tickets/new', label: 'nav.create', icon: PlusCircle },
   { to: '/data', label: 'data.nav', icon: DatabaseBackup },
+  { to: '/knowledge', label: 'kb.nav', icon: BookOpen },
+  { to: '/monitoring', label: 'monitoring.nav', icon: Activity },
   { to: '/tour', label: 'tour.open', icon: CircleHelp },
   { to: '/settings', label: 'nav.settings', icon: Settings },
 ] as const

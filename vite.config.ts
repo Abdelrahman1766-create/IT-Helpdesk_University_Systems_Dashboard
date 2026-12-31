@@ -19,6 +19,7 @@ export default defineConfig({
     },
   },
   server: {
+    proxy: { '/api/ai': 'http://127.0.0.1:8787', '/api/automation': 'http://127.0.0.1:8787', '/api/knowledge': 'http://127.0.0.1:8787', '/api/monitoring': 'http://127.0.0.1:8787' },
     watch: {
       ignored: ['**/test-results/**', '**/playwright-report/**', '**/.npm-cache/**', '**/.vite-*.log'],
     },

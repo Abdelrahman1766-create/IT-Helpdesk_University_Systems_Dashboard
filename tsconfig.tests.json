@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.app.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["tests/unit", "vitest.config.ts", "playwright.config.ts", "tests/e2e"]
+  "include": ["tests/unit", "tests/cloud", "vitest.config.ts", "playwright.config.ts", "tests/e2e"]
 }
