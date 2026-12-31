@@ -87,6 +87,34 @@ describe('local lexical knowledge base', () => {
     expect(fetcher).toHaveBeenCalledOnce()
   })
 
+  it.each(['en', 'ar', 'ru', 'fr'] as const)('requires a verbatim, source-matched evidence quote for %s', async (locale) => {
+    const { service } = setup()
+    const doc = service.add(article({ content: 'External monitor no signal after docking. Check the display cable before changing the input setting.' }))
+    const input = { ...fixture(), preferredOutputLanguage: locale }
+    const source = service.search(`${input.tickets[0]!.title} ${input.tickets[0]!.description}`, input.workspace.templateId)[0]!
+    expect(source.documentId).toBe(doc.id)
+    const quote = 'Check the display cable before changing the input setting.'
+    const analysis = { summary: 'A monitor needs inspection.', suggestedSolution: 'Check the display cable.',
+      suggestedResponse: 'We will inspect this issue.', explanation: 'A local guide mentions the cable.',
+      confidence: 0.8, humanReviewRequired: true,
+      sourceEvidence: { documentId: doc.id, chunkId: source.chunkId, quote } }
+    const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
+      const request = JSON.parse(String(init?.body)) as { messages: Array<{ content: string }>; format: { properties: Record<string, unknown> } }
+      expect(request.messages[0]?.content).toContain('verbatim quote copied from that excerpt')
+      expect(request.messages[1]?.content).toContain(quote)
+      expect(request.format.properties).toHaveProperty('sourceEvidence')
+      return Response.json({ message: { content: JSON.stringify(analysis) } })
+    })
+    const result = await analyzeTicket(input, { AI_PROVIDER: 'ollama' }, fetcher as typeof fetch, service)
+    expect(result.analysis.sourceEvidence?.quote).toBe(quote)
+    expect(isAiAnalysisResponse(result, new Set(['hardware']))).toBe(true)
+    expect(isAiAnalysisResponse({ ...result, sources: [] }, new Set(['hardware']))).toBe(false)
+    const unsupported = vi.fn(async () => Response.json({ message: { content: JSON.stringify({ ...analysis,
+      sourceEvidence: { ...analysis.sourceEvidence, quote: 'An unrelated instruction is not in this guide.' } }) } }))
+    await expect(analyzeTicket(input, { AI_PROVIDER: 'ollama' }, unsupported as typeof fetch, service))
+      .rejects.toMatchObject({ code: 'invalid_model_output' })
+  })
+
   it('serves same-origin CRUD and search, rejects invalid uploads and foreign origins', async () => {
     const { service, dir } = setup()
     const server = createAiServer(new AutomationService({ logPath: join(dir, 'jobs.jsonl'), providerMode: 'demo' }), service)

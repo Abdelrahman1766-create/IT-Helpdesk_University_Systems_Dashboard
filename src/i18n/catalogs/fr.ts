@@ -107,6 +107,7 @@ export const fr = {
   'kb.hide': 'Fermer l’aperçu',
   'kb.sources': 'Connaissances retrouvées',
   'kb.sourcesNote': 'Ces extraits servent de contexte et ne constituent pas des preuves vérifiées. Vérifiez-les avant d’utiliser une suggestion.',
+  'kb.evidenceQuote': 'Extrait exact de la source. Vérifiez qu’il appuie l’action suggérée.',
   'ai.approval': 'J’ai vérifié les suggestions et j’approuve les modifications sélectionnées.',
   'ai.apply': 'Appliquer la sélection',
   'ai.applied': 'Les modifications sélectionnées ont été enregistrées dans ce ticket.',

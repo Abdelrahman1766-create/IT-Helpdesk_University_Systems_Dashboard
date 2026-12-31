@@ -65,7 +65,8 @@ test('retrieved references appear as review context, not applied ticket changes'
   await page.route('**/api/ai/analyze', (route) => route.fulfill({ status: 200, json: {
     kind: 'helpdesk-ai-ticket-analysis', schemaVersion: 1, mode: 'ollama', model: 'qwen3:1.7b',
     analysis: { summary: 'A monitor needs inspection.', suggestedPriority: 'high', suggestedSolution: 'Check the cable.',
-      suggestedResponse: 'We will inspect this issue.', explanation: 'A local guide mentions the cable.', confidence: 0.8, humanReviewRequired: true },
+      suggestedResponse: 'We will inspect this issue.', explanation: 'A local guide mentions the cable.', confidence: 0.8, humanReviewRequired: true,
+      ...(!knowledgeDown ? { sourceEvidence: { documentId: docId, chunkId: '0', quote: 'Check the display cable and input setting.' } } : {}) },
     ...(knowledgeDown ? { knowledgeUnavailable: true } :
       { sources: [{ documentId: docId, chunkId: '0', title: 'Monitor guide', excerpt: article }] }),
   } }))
@@ -83,11 +84,14 @@ test('retrieved references appear as review context, not applied ticket changes'
   await expect(page.getByRole('region', { name: text(locale, 'kb.sources') })).toContainText('Monitor guide')
   await expect(page.getByText(text(locale, 'kb.sourcesNote'))).toBeVisible()
   await expect(page.locator('.ai-knowledge')).toContainText(docId)
+  await expect(page.locator('.ai-source-evidence')).toContainText('Check the display cable and input setting.')
+  await expect(page.locator('.ai-source-evidence')).toContainText(text(locale, 'kb.evidenceQuote'))
   await expect(page.getByRole('button', { name: text(locale, 'ai.apply') })).toBeDisabled()
   knowledgeDown = true
   await page.getByRole('button', { name: text(locale, 'ai.retry'), exact: true }).click()
   await expect(page.getByText(text(locale, 'kb.unavailableAnalysis'))).toBeVisible()
   await expect(page.locator('.ai-knowledge')).toHaveCount(0)
+  await expect(page.locator('.ai-source-evidence')).toHaveCount(0)
   expect(await page.evaluate((key) => localStorage.getItem(key), stateKey)).toBe(before)
   await assertNoOverflow(page)
 })

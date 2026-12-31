@@ -92,8 +92,9 @@ const run = async () => {
   stages.push('knowledge_ingestion_and_retrieval')
 
   const predictions: EvaluationPrediction[] = []
-  const casesReport: Array<{ caseNumber: number; locale: string; status: string; durationMs: number; category?: string | null; priority?: string | null; citedDocument?: boolean }> = []
+  const casesReport: Array<{ caseNumber: number; locale: string; status: string; durationMs: number; category?: string | null; priority?: string | null; citedDocument?: boolean; evidenceQuoteMatched?: boolean }> = []
   let citations: Array<{ documentId: string; chunkId: string }> = []
+  let evidenceQuoteMatched = false
   for (const [index, item] of cases.entries()) {
     sample()
     const started = performance.now()
@@ -101,6 +102,7 @@ const run = async () => {
     let category: string | null = null
     let priority: string | null = null
     let citedDocument = false
+    let caseEvidenceMatched = false
     try {
       const response = await post('/api/ai/analyze', inputFor(item, index))
       assert(response.status === 200 && isAiAnalysisResponse(response.body, categoryIds), 'invalid_analysis_response')
@@ -110,8 +112,12 @@ const run = async () => {
       category = response.body.analysis.suggestedCategory ?? null
       priority = response.body.analysis.suggestedPriority ?? null
       citedDocument = response.body.sources?.some((source) => source.documentId === documentId) ?? false
+      const evidence = response.body.analysis.sourceEvidence
+      caseEvidenceMatched = Boolean(evidence && response.body.sources?.some((source) =>
+        source.documentId === evidence.documentId && source.chunkId === evidence.chunkId && source.excerpt.includes(evidence.quote)))
       if (index === 0) {
         citations = (response.body.sources ?? []).map(({ documentId, chunkId }) => ({ documentId, chunkId }))
+        evidenceQuoteMatched = caseEvidenceMatched
         assert(citedDocument, 'rag_citation_missing')
       }
     } catch (error) {
@@ -119,7 +125,8 @@ const run = async () => {
       if (status === 'memory_safety_stop') throw error
     }
     const durationMs = Math.round(performance.now() - started)
-    casesReport.push({ caseNumber: index + 1, locale: item.locale, status, durationMs, category, priority, citedDocument })
+    casesReport.push({ caseNumber: index + 1, locale: item.locale, status, durationMs, category, priority, citedDocument,
+      evidenceQuoteMatched: caseEvidenceMatched })
     predictions.push({ id: item.id, category: status === 'valid' ? category : 'invalid',
       priority: status === 'valid' ? priority : 'invalid' })
     sample()
@@ -128,7 +135,8 @@ const run = async () => {
   report.evaluation = { ...score, validResponses: casesReport.filter((item) => item.status === 'valid').length,
     meanDurationMs: Math.round(casesReport.reduce((sum, item) => sum + item.durationMs, 0) / casesReport.length), cases: casesReport }
   report.rag = { retrieved: true, sourceAvailable: true, expectedDocumentId: documentId, citations,
-    citationMatchesRetrievedDocument: casesReport[0]?.citedDocument === true, answerGroundingVerified: false }
+    citationMatchesRetrievedDocument: casesReport[0]?.citedDocument === true, evidenceQuoteMatched,
+    answerGroundingVerified: false }
   stages.push('sequential_real_ollama_evaluation')
   assert(casesReport[0]?.citedDocument, 'rag_citation_missing')
 

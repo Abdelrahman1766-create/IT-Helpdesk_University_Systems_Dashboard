@@ -11,6 +11,7 @@ export interface AiTicketAnalysis {
   explanation: string
   confidence: number
   humanReviewRequired: true
+  sourceEvidence?: { documentId: string; chunkId: string; quote: string }
 }
 
 export interface AiAnalysisResponse {
@@ -35,6 +36,10 @@ export const aiTicketAnalysisSchema = {
     explanation: { type: 'string', minLength: 1, maxLength: 5000 },
     confidence: { type: 'number', minimum: 0, maximum: 1 },
     humanReviewRequired: { const: true },
+    sourceEvidence: { type: 'object', additionalProperties: false,
+      required: ['documentId', 'chunkId', 'quote'], properties: {
+        documentId: { type: 'string' }, chunkId: { type: 'string' }, quote: { type: 'string', minLength: 12, maxLength: 240 },
+      } },
   },
 } as const
 
@@ -52,5 +57,10 @@ export const isAiAnalysisResponse = (value: unknown, categories: ReadonlySet<str
     (record.sources === undefined || (record.mode === 'ollama' && Array.isArray(record.sources) && record.sources.length <= KNOWLEDGE_LIMITS.sources &&
       record.sources.every(isKnowledgeSource) && new Set(record.sources.map((source: KnowledgeSource) => `${source.documentId}:${source.chunkId}`)).size === record.sources.length)) &&
     (record.knowledgeUnavailable === undefined || (record.mode === 'ollama' && record.knowledgeUnavailable === true)) &&
-    isAiTicketAnalysis(record.analysis, categories)
+    isAiTicketAnalysis(record.analysis, categories) &&
+    (!(record.analysis as AiTicketAnalysis).sourceEvidence || (record.mode === 'ollama' &&
+      (record.sources as KnowledgeSource[] | undefined)?.some((source) =>
+        source.documentId === (record.analysis as AiTicketAnalysis).sourceEvidence?.documentId &&
+        source.chunkId === (record.analysis as AiTicketAnalysis).sourceEvidence?.chunkId &&
+        source.excerpt.includes((record.analysis as AiTicketAnalysis).sourceEvidence!.quote)) === true))
 }

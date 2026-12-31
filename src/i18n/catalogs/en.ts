@@ -106,6 +106,7 @@ export const en = {
   'kb.hide': 'Close preview',
   'kb.sources': 'Retrieved knowledge',
   'kb.sourcesNote': 'These passages were retrieved for context, not verified as evidence. Review them before using any suggestion.',
+  'kb.evidenceQuote': 'Verbatim source excerpt. Check that it supports the suggested action.',
   'ai.approval': 'I reviewed the suggestions and approve the selected changes.',
   'ai.apply': 'Apply selected changes',
   'ai.applied': 'Selected changes saved to this ticket.',

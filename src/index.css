@@ -1581,6 +1581,9 @@ html:lang(ar) .button {
 .ai-knowledge li strong, .ai-knowledge li small { display: block; overflow-wrap: anywhere; }
 .ai-knowledge li small { color: var(--muted); font-size: .75rem; margin-top: 3px; }
 .ai-knowledge li p { margin: 6px 0 0; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ai-source-evidence { margin-block: 12px; padding-inline-start: 12px; border-inline-start: 2px solid var(--primary); min-width: 0; }
+.ai-source-evidence small { display: block; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.ai-source-evidence blockquote { margin: 5px 0; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
 @media (max-width: 700px) { .ai-result-grid { grid-template-columns: 1fr; gap: 18px; } .ai-panel-header .button { width: 100%; justify-content: center; } }
 .kb-privacy { max-width: 75ch; line-height: 1.5; }
 .kb-section { max-width: 1100px; padding-block: 24px; border-top: 1px solid var(--line); }

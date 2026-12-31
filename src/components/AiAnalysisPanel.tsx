@@ -179,7 +179,11 @@ export const AiAnalysisPanel = ({ ticket }: { ticket: Ticket }) => {
       {!current && !saved && <p role="alert" className="field-error">{t('ai.stale')}</p>}
       <div className="ai-result-grid">
         <section><h3>{t('ai.summary')}</h3><p dir="auto">{analysis.summary}</p></section>
-        <section><h3>{t('ai.solution')}</h3><p dir="auto">{analysis.suggestedSolution}</p></section>
+        <section><h3>{t('ai.solution')}</h3><p dir="auto">{analysis.suggestedSolution}</p>
+          {analysis.sourceEvidence && <div className="ai-source-evidence"><small>{t('kb.evidenceQuote')}</small>
+            <blockquote dir="auto">{analysis.sourceEvidence.quote}</blockquote>
+            <small dir="ltr">{analysis.sourceEvidence.documentId}:{analysis.sourceEvidence.chunkId}</small></div>}
+        </section>
         <section><h3>{t('ai.response')}</h3><p dir="auto">{analysis.suggestedResponse}</p><small className="muted">{t('ai.notSent')}</small></section>
         <section><h3>{t('ai.reason')}</h3><p dir="auto">{analysis.explanation}</p></section>
       </div>
