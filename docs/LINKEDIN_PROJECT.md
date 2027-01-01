@@ -1,8 +1,8 @@
 # LinkedIn project description
 
-**Project title:** IT Helpdesk Dashboard | Local-First AI and Automation Portfolio Project
+**Project title:** ResolveFlow AI | Local-First Helpdesk and AI Automation Portfolio Project
 
-I built a multilingual IT Helpdesk Dashboard with React, TypeScript and a separate Node.js AI service. The browser app supports English, Arabic RTL, Russian and French, with responsive layouts and light/dark themes. I prepared a dedicated public-demo build that starts with fictional tickets, keeps demo records in session-scoped storage separate from working tickets, and blocks backend requests.
+I built ResolveFlow AI, a multilingual helpdesk dashboard with React, TypeScript and a separate Node.js AI service. The browser app supports English, Arabic RTL, Russian and French, with responsive layouts and light/dark themes. I prepared a dedicated public-demo build that starts with fictional tickets, keeps demo records in session-scoped storage separate from working tickets, and blocks backend requests.
 
 The optional local AI workflow uses structured, validated Ollama recommendations, a lightweight lexical knowledge base and an n8n webhook for new working tickets. Recommendations remain drafts: an operator must review and explicitly approve any ticket change. The workflow also separates simulated results from real inference, prevents duplicate submissions and supports failure recovery.
 

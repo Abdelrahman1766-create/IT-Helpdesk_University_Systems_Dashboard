@@ -23,6 +23,8 @@ test('public demo is isolated, localized, offline and responsive', async ({ page
   expect(JSON.parse(workingBefore ?? '{}').tickets).toHaveLength(1)
   await expect(page.locator('.stats-grid')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', locale)
+  await expect(page).toHaveTitle('ResolveFlow AI')
+  await expect(page.locator('.sidebar-header strong')).toHaveText('ResolveFlow AI')
   await expect(page.locator('html')).toHaveAttribute('dir', directionForLocale(locale))
   await expect(page.locator('html')).toHaveAttribute('data-theme', info.project.name.endsWith('dark') ? 'dark' : 'light')
   await expect.poll(() => page.evaluate((key) => JSON.parse(sessionStorage.getItem(key) ?? '{}').demoTickets?.length, PUBLIC_DEMO_KEY)).toBe(20)

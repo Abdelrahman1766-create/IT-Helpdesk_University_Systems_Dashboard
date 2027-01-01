@@ -2,7 +2,7 @@
 
 ## Status
 
-The latest [manual GitHub Actions run #4](https://github.com/Abdelrahman1766-create/IT-Helpdesk_University_Systems_Dashboard/actions/runs/53013381695) completed successfully on 2026-12-31 at commit `530008b78fef7af8f9e50f40145811524f4db7d3`. Public Actions metadata confirms that **both** the browser and real-integration jobs succeeded. The independently reviewed run #4 artifacts, with results supplied by the owner, report **72/72 passing browser tests** with simulated AI responses and **8/8 valid real Ollama responses**. Anonymous artifact download returns HTTP 401, so the case-level artifact was not re-downloaded in this documentation pass. A green workflow is an execution result, not a model-quality certification. The local unit suite passed **208/208**, and typecheck, lint and production build passed before this documentation update. Nothing in this documentation step reruns Ollama, n8n or Playwright.
+The latest [manual GitHub Actions run #4](https://github.com/Abdelrahman1766-create/resolveflow-ai/actions/runs/53013381695) completed successfully on 2026-12-31 at commit `530008b78fef7af8f9e50f40145811524f4db7d3`. Public Actions metadata confirms that **both** the browser and real-integration jobs succeeded. The independently reviewed run #4 artifacts, with results supplied by the owner, report **72/72 passing browser tests** with simulated AI responses and **8/8 valid real Ollama responses**. Anonymous artifact download returns HTTP 401, so the case-level artifact was not re-downloaded in this documentation pass. A green workflow is an execution result, not a model-quality certification. The local unit suite passed **208/208**, and typecheck, lint and production build passed before this documentation update. Nothing in this documentation step reruns Ollama, n8n or Playwright.
 
 ### Run #4: verified execution and limits
 
@@ -63,7 +63,7 @@ The evaluation scorer compares `null` to `null` for both ambiguous cases. Thus 2
 
 ### Earlier run
 
-The first [manual GitHub Actions run #1](https://github.com/Abdelrahman1766-create/IT-Helpdesk_University_Systems_Dashboard/actions/runs/52988665650) used commit `78cd78514c4212050db438a1f28d699a9fdc6dd2`. It passed real integration but failed 6 of 72 simulated browser tests. Its baseline figures follow for comparison.
+The first [manual GitHub Actions run #1](https://github.com/Abdelrahman1766-create/resolveflow-ai/actions/runs/52988665650) used commit `78cd78514c4212050db438a1f28d699a9fdc6dd2`. It passed real integration but failed 6 of 72 simulated browser tests. Its baseline figures follow for comparison.
 
 | Observed result | Actual value |
 | --- | --- |

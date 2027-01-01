@@ -40,6 +40,11 @@ describe('locale selection', () => {
 })
 
 describe('catalog integrity', () => {
+  it.each(supportedLocales)('uses the ResolveFlow AI brand in %s without changing localized navigation', (locale) => {
+    expect(messages[locale]['app.title']).toBe('ResolveFlow AI')
+    expect(messages[locale]['app.brand']).toBe('ResolveFlow AI')
+    expect(messages[locale]['nav.dashboard']).toBeTruthy()
+  })
   const keys = Object.keys(messages.en) as MessageKey[]
   const placeholders = (value: string) => [...value.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]).sort()
   it.each(supportedLocales)('has a complete, nonempty %s catalog with matching placeholders', (locale) => {
