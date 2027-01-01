@@ -59,12 +59,15 @@ export const isKnowledgeSource = (value: unknown): value is KnowledgeSource =>
   typeof value.title === 'string' && value.title.length > 0 && value.title.length <= KNOWLEDGE_LIMITS.title &&
   typeof value.excerpt === 'string' && value.excerpt.length > 0 && value.excerpt.length <= 600
 
+export const isKnowledgeSummary = (value: unknown): value is KnowledgeSummary =>
+  isRecord(value) && keysOnly(value, ['id', 'title', 'language', 'templateId', 'format', 'createdAt', 'length']) &&
+  typeof value.id === 'string' && uuid.test(value.id) && typeof value.title === 'string' && value.title.length > 0 && value.title.length <= KNOWLEDGE_LIMITS.title &&
+  locale(value.language) && isTemplateId(value.templateId) && ['text', 'markdown'].includes(String(value.format)) &&
+  typeof value.createdAt === 'string' && !Number.isNaN(Date.parse(value.createdAt)) &&
+  typeof value.length === 'number' && value.length >= 20 && value.length <= KNOWLEDGE_LIMITS.content
+
 export const isKnowledgeListResponse = (value: unknown): value is KnowledgeListResponse =>
   isRecord(value) && keysOnly(value, ['kind', 'schemaVersion', 'documents']) &&
   value.kind === 'helpdesk-knowledge-list' && value.schemaVersion === 1 &&
   Array.isArray(value.documents) && value.documents.length <= KNOWLEDGE_LIMITS.documents &&
-  value.documents.every((item: unknown) => isRecord(item) && keysOnly(item, ['id', 'title', 'language', 'templateId', 'format', 'createdAt', 'length']) &&
-    typeof item.id === 'string' && uuid.test(item.id) && typeof item.title === 'string' && item.title.length > 0 && item.title.length <= KNOWLEDGE_LIMITS.title &&
-    locale(item.language) && isTemplateId(item.templateId) && ['text', 'markdown'].includes(String(item.format)) &&
-    typeof item.createdAt === 'string' && !Number.isNaN(Date.parse(item.createdAt)) &&
-    typeof item.length === 'number' && item.length >= 20 && item.length <= KNOWLEDGE_LIMITS.content)
+  value.documents.every(isKnowledgeSummary)

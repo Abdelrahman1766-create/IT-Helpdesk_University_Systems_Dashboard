@@ -14,6 +14,7 @@ import { Button } from '../Button'
 import { LocalizedDate } from '../LocalizedDate'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { FileDrop } from './FileDrop'
+import { isPublicDemo } from '../../config/publicDemo'
 
 export const BackupPanel = () => {
   const { data, revision, restoreBackup, locked } = useTicketStore()
@@ -53,8 +54,8 @@ export const BackupPanel = () => {
     {error && <p className="field-error" role="alert">{t(`data.error.${error}`)}</p>}
     {notice && <p className="inline-success" role="status">{t(notice === 'download' ? 'data.ready' : 'data.restored')}</p>}
     <div className="data-actions"><Button icon={busy ? <LoaderCircle size={18} className="spin" /> : <Download size={18} />} onClick={() => void download()} disabled={busy || locked}>{t('data.backupDownload')}</Button></div>
-    <section className="data-section"><h3>{t('data.restore')}</h3><FileDrop backup busy={busy || locked} onFile={(file) => void load(file)} /></section>
-    {backup && <section className="data-section">
+    {!isPublicDemo && <section className="data-section"><h3>{t('data.restore')}</h3><FileDrop backup busy={busy || locked} onFile={(file) => void load(file)} /></section>}
+    {!isPublicDemo && backup && <section className="data-section">
       <dl className="backup-summary">
         <div><dt>{t('data.backupDate')}</dt><dd><LocalizedDate value={backup.createdAt} /></dd></div>
         <div><dt>{t('data.schemaVersion')}</dt><dd>{number(backup.schemaVersion)}</dd></div>
@@ -68,6 +69,6 @@ export const BackupPanel = () => {
       <p className="data-warning">{t('data.restoreWarning')}</p>
       <div className="data-actions"><Button variant="secondary" disabled={busy} onClick={() => setBackup(null)}>{t('common.cancel')}</Button><Button disabled={busy || locked} icon={<RotateCcw size={18} />} onClick={() => setConfirm(true)}>{t('data.restore')}</Button></div>
     </section>}
-    <ConfirmDialog open={confirm} title={t('data.restore')} body={t('data.restoreWarning')} confirmLabel={t('data.restore')} onCancel={() => setConfirm(false)} onConfirm={() => void restore()} />
+    {!isPublicDemo && <ConfirmDialog open={confirm} title={t('data.restore')} body={t('data.restoreWarning')} confirmLabel={t('data.restore')} onCancel={() => setConfirm(false)} onConfirm={() => void restore()} />}
   </section>
 }

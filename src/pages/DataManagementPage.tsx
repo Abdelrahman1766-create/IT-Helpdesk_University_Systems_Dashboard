@@ -5,6 +5,7 @@ import { useLocale } from '../hooks/useLocale'
 import { useTicketStore } from '../hooks/useTicketStore'
 import { AnimatedPage } from '../components/AnimatedPage'
 import { Button } from '../components/Button'
+import { isPublicDemo } from '../config/publicDemo'
 
 const ImportWizard = lazy(() => import('../components/data-management/ImportWizard').then((module) => ({ default: module.ImportWizard })))
 const BackupPanel = lazy(() => import('../components/data-management/BackupPanel').then((module) => ({ default: module.BackupPanel })))
@@ -18,10 +19,11 @@ export const DataManagementPage = () => {
   const { t } = useLocale()
   const { workspace, dataMode } = useTicketStore()
   const [search, setSearch] = useSearchParams()
-  const selected = workspace ? tabs.find((tab) => tab.value === search.get('view'))?.value ?? 'import' : 'backup'
+  const requested = tabs.find((tab) => tab.value === search.get('view'))?.value
+  const selected = isPublicDemo ? requested === 'backup' ? 'backup' : 'export' : workspace ? requested ?? 'import' : 'backup'
   const [exportOpen, setExportOpen] = useState(false)
   const id = useId()
-  const visibleTabs = workspace ? tabs : tabs.filter((tab) => tab.value === 'backup')
+  const visibleTabs = isPublicDemo ? tabs.filter((tab) => tab.value === 'export' || tab.value === 'backup') : workspace ? tabs : tabs.filter((tab) => tab.value === 'backup')
   return <AnimatedPage>
     <div className="page-intro"><h2>{t('data.nav')}</h2></div>
     <div className="data-tabs" role="tablist" aria-label={t('data.nav')}>{visibleTabs.map((tab, index) => <button type="button" role="tab" key={tab.value} id={`${id}-${tab.value}`} aria-selected={selected === tab.value} aria-controls={`${id}-panel`} tabIndex={selected === tab.value ? 0 : -1} onClick={() => { setExportOpen(false); setSearch({ view: tab.value }) }} onKeyDown={(event) => {

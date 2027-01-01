@@ -108,3 +108,29 @@ test('demo workspace does not load or edit working knowledge articles', async ({
   expect(calls).toBe(0)
   await assertNoOverflow(page)
 })
+
+test('static HTML knowledge write fallbacks never claim an article was saved or deleted', async ({ page }, info) => {
+  const locale = projectLocale(info)
+  const summary = { id: docId, title: 'Monitor guide', language: locale, templateId: 'e-commerce', format: 'text',
+    createdAt: '2026-12-30T12:00:00.000Z', length: article.length }
+  await page.route('**/api/knowledge**', (route) => {
+    if (route.request().method() !== 'GET') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>SPA fallback</title>' })
+    return route.fulfill({ status: 200, json: { kind: 'helpdesk-knowledge-list', schemaVersion: 1, documents: [summary] } })
+  })
+  await setupWorkspace(page, locale)
+  const before = await page.evaluate((key) => localStorage.getItem(key), stateKey)
+  await page.goto('/knowledge')
+  await expect(page.locator('.kb-row')).toContainText('Monitor guide')
+  await page.getByLabel(text(locale, 'kb.documentTitle')).fill('Another guide')
+  await page.getByLabel(text(locale, 'kb.content')).fill(article)
+  await page.getByLabel(text(locale, 'kb.privacyApproval')).check()
+  await page.getByRole('button', { name: text(locale, 'kb.save') }).click()
+  await expect(page.getByText(text(locale, 'kb.offline'), { exact: true })).toBeVisible()
+  await expect(page.getByLabel(text(locale, 'kb.documentTitle'))).toHaveValue('Another guide')
+  await expect(page.getByText(text(locale, 'kb.saved'), { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: text(locale, 'kb.delete'), exact: true }).click()
+  await page.getByTestId('confirm-action').click()
+  await expect(page.locator('.kb-row')).toContainText('Monitor guide')
+  await expect(page.getByText(text(locale, 'kb.deleted'), { exact: true })).toHaveCount(0)
+  expect(await page.evaluate((key) => localStorage.getItem(key), stateKey)).toBe(before)
+})

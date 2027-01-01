@@ -3,6 +3,7 @@
   "git": {
     "deploymentEnabled": false
   },
+  "buildCommand": "npm run build:demo",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]

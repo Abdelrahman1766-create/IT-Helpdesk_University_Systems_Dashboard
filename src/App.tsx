@@ -1,9 +1,11 @@
 import { MotionConfig } from 'framer-motion'
 import { lazy } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { ThemeProvider } from './providers/ThemeProvider'
 import { TicketStoreProvider } from './providers/TicketStoreProvider'
+import { isPublicDemo } from './config/publicDemo'
+import { useTicketStore } from './hooks/useTicketStore'
 
 const CreateTicketPage = lazy(() => import('./pages/CreateTicketPage').then((module) => ({ default: module.CreateTicketPage })))
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })))
@@ -18,18 +20,19 @@ const KnowledgePage = lazy(() => import('./pages/KnowledgePage').then((module) =
 const MonitoringPage = lazy(() => import('./pages/MonitoringPage').then((module) => ({ default: module.MonitoringPage })))
 
 const AnimatedRoutes = () => {
+  const { workspace } = useTicketStore()
   return (
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<LandingPage />} />
+          <Route index element={isPublicDemo && workspace ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="tickets" element={<TicketsPage />} />
           <Route path="tickets/new" element={<CreateTicketPage />} />
           <Route path="tickets/:ticketId" element={<TicketDetailsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="data" element={<DataManagementPage />} />
-          <Route path="knowledge" element={<KnowledgePage />} />
-          <Route path="monitoring" element={<MonitoringPage />} />
+          <Route path="knowledge" element={isPublicDemo ? <Navigate to="/dashboard" replace /> : <KnowledgePage />} />
+          <Route path="monitoring" element={isPublicDemo ? <Navigate to="/dashboard" replace /> : <MonitoringPage />} />
           <Route path="tour" element={<TourPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

@@ -46,6 +46,7 @@ export const fr = {
   'ai.loading': 'Analyse du ticket…',
   'ai.retry': 'Réessayer',
   'ai.privacy': 'Seul ce ticket est transmis au service local d’analyse. Le nom du demandeur et les notes sont exclus. Le texte libre peut encore contenir des données personnelles : vérifiez-le avant d’utiliser un fournisseur en ligne.',
+  'ai.publicPrivacy': 'Démo publique : l’analyse est simulée dans ce navigateur. Le contenu du ticket n’est envoyé ni à un service d’IA ni à un serveur. Les modifications restent dans la session de cet onglet ; ne saisissez pas de données privées.',
   'ai.unavailable': 'Le service d’analyse est indisponible. Démarrez le serveur local, puis réessayez.',
   'ai.invalidResponse': 'Le service d’analyse a renvoyé un résultat invalide. Le ticket n’a pas été modifié.',
   'ai.failed': 'L’analyse a échoué. Le ticket n’a pas été modifié. Réessayez.',

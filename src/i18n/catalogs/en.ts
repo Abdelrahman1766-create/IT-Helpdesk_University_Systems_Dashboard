@@ -45,6 +45,7 @@ export const en = {
   'ai.loading': 'Analyzing ticket…',
   'ai.retry': 'Try again',
   'ai.privacy': 'Only this ticket is sent to the local AI service. Requester name and notes are excluded. Free text may still contain personal information; review it before using an online provider.',
+  'ai.publicPrivacy': 'Public demo: analysis is simulated in this browser. No ticket content is sent to an AI service or backend. Demo changes stay in this tab session; do not enter private information.',
   'ai.unavailable': 'The AI service is unavailable. Start the local AI server and try again.',
   'ai.invalidResponse': 'The AI service returned an invalid result. No changes were made.',
   'ai.failed': 'Analysis failed. No changes were made. Please try again.',

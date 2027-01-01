@@ -7,6 +7,7 @@ import { StatCard } from '../components/StatCard'
 import { useLocale } from '../hooks/useLocale'
 import { useTicketStore } from '../hooks/useTicketStore'
 import { acceptanceRate, isMonitoringSnapshot, type AiProvider, type MonitoringSnapshot } from '../domain/monitoring'
+import { requestApi } from '../services/apiClient'
 
 const providers: AiProvider[] = ['demo', 'ollama', 'gemini']
 
@@ -20,7 +21,7 @@ export const MonitoringPage = () => {
   const refresh = useCallback(async () => {
     setLoading(true)
     try {
-      const response = await fetch('/api/monitoring')
+      const response = await requestApi('/api/monitoring')
       if (!response.ok) throw new Error('offline')
       const value: unknown = await response.json()
       if (!isMonitoringSnapshot(value)) throw new Error('invalid')

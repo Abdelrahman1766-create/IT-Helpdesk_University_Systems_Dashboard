@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.app.json",
-  "compilerOptions": { "types": ["node"] },
-  "include": ["tests/unit", "tests/cloud", "vitest.config.ts", "playwright.config.ts", "tests/e2e"]
+  "compilerOptions": { "types": ["node", "vite/client"] },
+  "include": ["tests/unit", "tests/cloud", "vitest.config.ts", "playwright.config.ts", "playwright.public-demo.config.ts", "tests/e2e"]
 }

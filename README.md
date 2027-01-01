@@ -1,6 +1,6 @@
 # IT Helpdesk Dashboard
 
-A multilingual, local-first helpdesk and AI implementation portfolio project. Operators manage working tickets in the browser, explore an isolated demo workspace, and optionally run a **separate local AI service** for reviewed recommendations. The existing Vercel deployment serves the static dashboard only; it does **not** host Ollama, n8n, a shared database, or the AI API.
+A multilingual, local-first helpdesk and AI implementation portfolio project. Operators manage working tickets in the browser, explore a demo workspace, and optionally run a **separate local AI service** for reviewed recommendations. A dedicated public-demo build uses only fictional starter tickets and its own session-scoped store. A Vercel site must not be described as running this build until its deployed assets are verified; Vercel does **not** host Ollama, n8n, a shared database, or the AI API.
 
 **Stack:** React 19, Vite 8, TypeScript, React Router, Framer Motion, LocalStorage, Node.js, Ollama or optional Gemini, lexical retrieval, Vitest and Playwright. The UI supports English, Arabic (RTL), Russian and French, plus light and dark themes.
 
@@ -17,7 +17,8 @@ A multilingual, local-first helpdesk and AI implementation portfolio project. Op
 ```mermaid
 flowchart LR
   U[Operator] --> SPA[React SPA]
-  SPA --> LS[(Browser LocalStorage<br/>working + demo tickets)]
+  SPA --> LS[(Normal build: browser LocalStorage<br/>working + demo tickets)]
+  SPA --> PD[(Public-demo build: sessionStorage<br/>demo tickets only)]
   SPA -->|local API, optional| API[Loopback Node service]
   API -->|validated request| P{Selected provider}
   P -->|simulated| M[Mock]
@@ -63,13 +64,21 @@ For **simulated** AI, start another terminal with `$env:AI_PROVIDER='demo'; npm 
 
 For real local inference, check available RAM first and follow the [Phase 1 setup](docs/AI_PHASE1.md). Do not run Ollama and n8n together on the 8 GB test laptop. The local service binds to loopback and lacks user authentication: **do not expose it on the internet**.
 
+### Public portfolio demo candidate
+
+Run `npm ci`, then `npm run build:demo`. This builds the same dashboard with Vite mode `public-demo` into `dist/`; `npm run build` remains the normal working/development build. For a local preview use `npm run preview -- --host 127.0.0.1 --port 5187 --strictPort`. The public build opens directly on the dashboard with 20 fictional IT Services tickets in the selected language. It stores tickets only in `sessionStorage` under `it-helpdesk:public-demo:v1`; it does not read or write the normal `it-helpdesk:state` or legacy ticket keys. Language and theme preferences still use their separate LocalStorage keys. A tab/session closing can remove demo edits, so download the demo-only backup if needed.
+
+The public build has no working-data switch, workspace editor, import/restore, AI export, knowledge manager, or monitoring screen. Ticket export and backup contain only the demo dataset. Demo reset requires confirmation. The Analyze action returns a **simulated, generic example** in English, Arabic, Russian or French; it sends no ticket text to an API, makes no model claim and cannot apply a change without explicit human review. All frontend `/api/*` calls are blocked in this build. Visitors can still type their own text locally, so this is not a guarantee that every future user-entered value is fictional: **do not enter real customer or private information on a public origin**. The build is not an authenticated or encrypted service.
+
 ## Deployment Boundary
 
 The **manual, public-repository-only** GitHub Actions verification for real n8n/Ollama/RAG and browser regressions is described in [Cloud verification](docs/CLOUD_VERIFICATION.md). [Run #4](https://github.com/Abdelrahman1766-create/IT-Helpdesk_University_Systems_Dashboard/actions/runs/53013381695) completed both jobs successfully on commit `530008b`: **72/72 browser tests passed with simulated AI responses**, and real Ollama Qwen3 1.7B produced **8/8 valid responses** with a mean response time of **20.516 seconds**. The real job verified retrieval and citation matching, withheld an unsupported procedure, and exercised an n8n webhook, duplicate prevention, demo isolation, human-review flags, and an induced failure followed by retry. The browser job did not use real model responses. Locally, **208/208 unit tests**, typecheck, lint, and the production build passed for that stabilization commit. Category accuracy was **75%** and assigned priority accuracy **0/6** on the fictional evaluation cases; answer grounding remains unverified.
 
-The current Vercel project remains a static Vite SPA. Its [`vercel.json`](vercel.json) provides a client-route fallback; it does not deploy the local Node server. Build with `npm run build` (`dist/` output) and verify direct navigation/refresh on a preview deployment before any separately approved production release. The AI API must first gain authentication, tenant authorization, rate limiting, secure persistent storage, observability and a separately designed deployment. A Vercel environment variable alone cannot turn the loopback process into a secure public API. See [Phase 5 readiness](docs/AI_PHASE5.md) and [Vercel's Vite guide](https://vercel.com/docs/frameworks/frontend/vite).
+The Vercel project is a static Vite SPA. Its [`vercel.json`](vercel.json) specifies `npm run build:demo` for manual deployment and provides the client-route fallback; it does not deploy the local Node server. Confirm that the intended Vercel project and its manual deployment use the tested public-demo output, and verify direct navigation/refresh before calling the release live. The AI API must first gain authentication, tenant authorization, rate limiting, secure persistent storage, observability and a separately designed deployment. A Vercel environment variable alone cannot turn the loopback process into a secure public API. See [Phase 5 readiness](docs/AI_PHASE5.md) and [Vercel's Vite guide](https://vercel.com/docs/frameworks/frontend/vite).
 
 Automatic Vercel Git deployments are disabled with `git.deploymentEnabled: false` in `vercel.json` so commits to `main` do not release these local-only AI changes. A future production release requires an explicit deployment decision and a separate review of this setting.
+
+For the current static-demo checklist, tested build, secret boundary and remaining approval gates, see [Vercel demo readiness](docs/VERCEL_DEMO_READINESS.md).
 
 ## AI Ticket Intelligence (local Phase 1)
 
@@ -177,11 +186,15 @@ npm run typecheck
 npm run lint
 npm test
 npm run build
+npm run build:demo
 npm run test:e2e
+npm run test:e2e:demo
 npm audit --cache .npm-cache
 ```
 
 Browser tests use Microsoft Edge: the Phase 1 regression suite, all four languages on desktop/mobile in both themes, and dedicated preference/fallback/storage/timezone cases. Install Edge before running them, or set `PLAYWRIGHT_CHANNEL` to an installed supported browser channel. Playwright starts an isolated test server when necessary and reuses an existing local server on port 5186 outside CI. Screenshots, traces and the HTML report are written to ignored `test-results/` and `playwright-report/` directories.
+
+For `test:e2e:demo`, build with `npm run build:demo` first. The separate public-demo suite uses only a Vite preview server, not the AI backend, and covers 32 locale/viewport/theme cases including working-storage preservation, zero API requests, simulated analysis, reset, and downloaded backup/export contents. Set `PLAYWRIGHT_PUBLIC_DEMO_BASE_URL` to an already-running preview URL to skip its automatic server startup. This suite is prepared but **has not been run on the 8 GB laptop** because only about 1.2 GB RAM was free during this review; its execution on a suitable runner is a release gate. The previous 72/72 cloud browser result belongs to an earlier normal build, not this public-demo candidate.
 
 To test the production bundle rather than the development server, run `npm run build`, start `npm run preview -- --host 127.0.0.1 --port 5187 --strictPort`, then set `PLAYWRIGHT_BASE_URL=http://127.0.0.1:5187` before running browser tests. When this variable is present, Playwright uses that server and does not start its own. On PowerShell use `$env:PLAYWRIGHT_BASE_URL = 'http://127.0.0.1:5187'`.
 

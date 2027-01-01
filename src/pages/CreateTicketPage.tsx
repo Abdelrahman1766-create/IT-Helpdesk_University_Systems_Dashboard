@@ -6,8 +6,10 @@ import { AnimatedPage } from '../components/AnimatedPage'
 import { Card } from '../components/Card'
 import { TicketForm } from '../components/TicketForm'
 import { createSingleTicketAiInput } from '../domain/analysisInput'
+import { isAutomationJobResponse } from '../domain/automation'
 import { useTicketStore } from '../hooks/useTicketStore'
 import type { TicketFormValues } from '../types/ticket'
+import { requestApi } from '../services/apiClient'
 
 export const CreateTicketPage = () => {
   const { t, locale } = useLocale()
@@ -36,9 +38,13 @@ export const CreateTicketPage = () => {
       try {
         const nextData = { ...data, tickets: [result.value, ...data.tickets] }
         const input = createSingleTicketAiInput(nextData, result.value, locale, t)
-        void fetch('/api/automation/tickets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) })
-          .then((response) => {
-            if (activeTicket.current === result.value.id) setAutomation(response.ok ? 'queued' : 'failed')
+        void requestApi('/api/automation/tickets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) })
+          .then(async (response) => {
+            if (!response.ok || !response.headers.get('content-type')?.toLowerCase().includes('application/json')) throw new Error('automation_unavailable')
+            const payload: unknown = await response.json()
+            const queued = isAutomationJobResponse(payload, new Set(input.categories.map((item) => item.id))) &&
+              payload.ticketId === result.value.id && payload.sourceUpdatedAt === result.value.updatedAt && payload.status !== 'failed'
+            if (activeTicket.current === result.value.id) setAutomation(queued ? 'queued' : 'failed')
           })
           .catch(() => { if (activeTicket.current === result.value.id) setAutomation('failed') })
       } catch { setAutomation('failed') }

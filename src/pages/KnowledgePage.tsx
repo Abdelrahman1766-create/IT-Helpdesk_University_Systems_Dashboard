@@ -8,8 +8,9 @@ import { Select } from '../components/Select'
 import { useLocale } from '../hooks/useLocale'
 import { useTicketStore } from '../hooks/useTicketStore'
 import { languageNames } from '../i18n/preferences'
-import { isKnowledgeListResponse, isKnowledgeSource, KNOWLEDGE_LIMITS, type KnowledgeDocument, type KnowledgeSource, type KnowledgeSummary } from '../domain/knowledge'
+import { isKnowledgeListResponse, isKnowledgeSource, isKnowledgeSummary, KNOWLEDGE_LIMITS, type KnowledgeDocument, type KnowledgeSource, type KnowledgeSummary } from '../domain/knowledge'
 import { supportedLocales, type SupportedLocale } from '../types/locale'
+import { requestApi } from '../services/apiClient'
 
 export const KnowledgePage = () => {
   const { t, locale, date, number } = useLocale()
@@ -34,7 +35,7 @@ export const KnowledgePage = () => {
   useEffect(() => {
     if (!template || !enabled) return
     let active = true
-    fetch(`/api/knowledge?template=${encodeURIComponent(template)}`).then(async (response) => {
+    requestApi(`/api/knowledge?template=${encodeURIComponent(template)}`).then(async (response) => {
       if (!response.ok) throw new Error('offline')
       const payload: unknown = await response.json()
       if (!isKnowledgeListResponse(payload)) throw new Error('invalid')
@@ -48,7 +49,7 @@ export const KnowledgePage = () => {
     if (!template || !searchText.trim()) { setResults(null); return }
     setBusy(true); setError(null)
     try {
-      const response = await fetch(`/api/knowledge/search?template=${encodeURIComponent(template)}&q=${encodeURIComponent(searchText.trim())}`)
+      const response = await requestApi(`/api/knowledge/search?template=${encodeURIComponent(template)}&q=${encodeURIComponent(searchText.trim())}`)
       const payload: unknown = await response.json()
       if (!response.ok || !payload || typeof payload !== 'object' ||
         (payload as Record<string, unknown>).kind !== 'helpdesk-knowledge-search' ||
@@ -68,9 +69,12 @@ export const KnowledgePage = () => {
     }
     setBusy(true); setError(null); setNotice(null)
     try {
-      const response = await fetch('/api/knowledge', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const response = await requestApi('/api/knowledge', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: title.trim(), content, language, templateId: template, format, privacyApproved: true }) })
       if (!response.ok) throw new Error(response.status === 409 ? 'limit' : response.status === 400 ? 'invalid' : 'offline')
+      if (response.status !== 201 || !response.headers.get('content-type')?.toLowerCase().includes('application/json')) throw new Error('offline')
+      const payload: unknown = await response.json()
+      if (!isKnowledgeSummary(payload) || payload.templateId !== template || payload.title !== title.trim()) throw new Error('offline')
       setTitle(''); setContent(''); setFormat('text'); setPrivacyApproved(false); setResults(null)
       setNotice(t('kb.saved')); setReload((value) => value + 1)
     } catch (cause) { setError(t(cause instanceof Error && cause.message === 'limit' ? 'kb.limit' :
@@ -93,8 +97,8 @@ export const KnowledgePage = () => {
     if (!template) return
     setBusy(true); setError(null)
     try {
-      const response = await fetch(`/api/knowledge/${doc.id}?template=${encodeURIComponent(template)}`)
-      if (!response.ok) throw new Error('offline')
+      const response = await requestApi(`/api/knowledge/${doc.id}?template=${encodeURIComponent(template)}`)
+      if (!response.ok || !response.headers.get('content-type')?.toLowerCase().includes('application/json')) throw new Error('offline')
       const payload = await response.json() as KnowledgeDocument
       if (payload.id !== doc.id || payload.templateId !== template || typeof payload.content !== 'string' ||
         payload.content.length > KNOWLEDGE_LIMITS.content) throw new Error('invalid')
@@ -108,8 +112,10 @@ export const KnowledgePage = () => {
     const doc = pendingDelete
     setPendingDelete(null); setBusy(true); setError(null)
     try {
-      const response = await fetch(`/api/knowledge/${doc.id}?template=${encodeURIComponent(template)}`, { method: 'DELETE' })
-      if (!response.ok) throw new Error('offline')
+      const response = await requestApi(`/api/knowledge/${doc.id}?template=${encodeURIComponent(template)}`, { method: 'DELETE' })
+      if (!response.ok || !response.headers.get('content-type')?.toLowerCase().includes('application/json')) throw new Error('offline')
+      const payload: unknown = await response.json()
+      if (!payload || typeof payload !== 'object' || (payload as Record<string, unknown>).status !== 'deleted') throw new Error('offline')
       if (preview?.id === doc.id) setPreview(null)
       setResults(null); setNotice(t('kb.deleted')); setReload((value) => value + 1)
     } catch { setError(t('kb.offline')) }

@@ -11,6 +11,9 @@ import { isAutomationJobResponse, type AutomationJobResponse } from '../domain/a
 import { categoryLabel, ticketPriorityOptions, workspaceCategoryOptions } from '../utils/labels'
 import type { Ticket, TicketPriority } from '../types/ticket'
 import type { FeedbackEvent } from '../domain/monitoring'
+import { isPublicDemo } from '../config/publicDemo'
+import { requestApi } from '../services/apiClient'
+import { publicDemoAnalysis } from '../domain/publicDemoAnalysis'
 
 interface ReviewState { response: AiAnalysisResponse; revision: string; updatedAt: string }
 type ErrorKey = 'ai.unavailable' | 'ai.invalidResponse' | 'ai.failed' | 'ai.stale'
@@ -38,12 +41,12 @@ export const AiAnalysisPanel = ({ ticket }: { ticket: Ticket }) => {
 
   useEffect(() => () => controller.current?.abort(), [])
   useEffect(() => {
-    if (data.dataMode !== 'live' || ticket.origin !== 'user') return
+    if (isPublicDemo || data.dataMode !== 'live' || ticket.origin !== 'user') return
     let active = true
     const load = async () => {
       if (document.visibilityState === 'hidden') return
       try {
-        const response = await fetch(`/api/automation/tickets/${ticket.id}`)
+        const response = await requestApi(`/api/automation/tickets/${ticket.id}`)
         if (!response.ok) return
         const payload: unknown = await response.json()
         const input = createSingleTicketAiInput(data, ticket, locale, t)
@@ -62,10 +65,11 @@ export const AiAnalysisPanel = ({ ticket }: { ticket: Ticket }) => {
   }, [automationJob?.status, data, dismissed, locale, revision, t, ticket])
 
   const sendFeedback = async (event: FeedbackEvent) => {
+    if (isPublicDemo) return
     setFeedbackPending(event)
     setFeedbackError(false)
     try {
-      const response = await fetch('/api/monitoring/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) })
+      const response = await requestApi('/api/monitoring/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) })
       if (!response.ok || !response.headers.get('content-type')?.toLowerCase().includes('application/json')) throw new Error('feedback_unavailable')
       const receipt: unknown = await response.json()
       if (!receipt || typeof receipt !== 'object' || (receipt as Record<string, unknown>).status !== 'recorded' ||
@@ -80,7 +84,7 @@ export const AiAnalysisPanel = ({ ticket }: { ticket: Ticket }) => {
     try {
       const input = createSingleTicketAiInput(data, ticket, locale, t)
       const retry = automationJob?.status === 'failed'
-      const response = await fetch(retry ? `/api/automation/tickets/${ticket.id}/retry` : '/api/automation/tickets', {
+      const response = await requestApi(retry ? `/api/automation/tickets/${ticket.id}/retry` : '/api/automation/tickets', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
       })
       const payload: unknown = await response.json()
@@ -106,8 +110,12 @@ export const AiAnalysisPanel = ({ ticket }: { ticket: Ticket }) => {
     setDismissed(false)
     setRejected(false)
     try {
+      if (isPublicDemo) {
+        setReview({ response: publicDemoAnalysis(locale), revision, updatedAt: ticket.updatedAt })
+        return
+      }
       const input = createSingleTicketAiInput(data, ticket, locale, t)
-      const response = await fetch('/api/ai/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal: abort.signal })
+      const response = await requestApi('/api/ai/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal: abort.signal })
       if (!response.ok) throw new Error(response.status === 400 ? 'invalid' : 'unavailable')
       if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) throw new Error('unavailable')
       const payload: unknown = await response.json()
@@ -156,7 +164,7 @@ export const AiAnalysisPanel = ({ ticket }: { ticket: Ticket }) => {
         {t(loading ? 'ai.loading' : review ? 'ai.retry' : 'ai.analyze')}
       </Button>
     </div>
-    <p className="muted ai-privacy">{t('ai.privacy')}</p>
+    <p className="muted ai-privacy">{t(isPublicDemo ? 'ai.publicPrivacy' : 'ai.privacy')}</p>
     {data.dataMode === 'live' && ticket.origin === 'user' && <div className="automation-status" role="status">
       {automationJob?.status === 'processing' && <p>{t('automation.processing')}</p>}
       {automationJob?.status === 'failed' && <p>{t('automation.failed')}</p>}

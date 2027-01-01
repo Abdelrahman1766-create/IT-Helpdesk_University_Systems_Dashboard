@@ -6,6 +6,7 @@ import { useLocale } from '../hooks/useLocale'
 import { useState } from 'react'
 import { createProfessionalDemo } from '../data/professionalDemo'
 import type { DataMode } from '../types/workspace'
+import { isPublicDemo } from '../config/publicDemo'
 
 export const WorkspaceBar = () => {
   const { t, number, locale } = useLocale()
@@ -25,10 +26,10 @@ export const WorkspaceBar = () => {
   return (
     <section className={`workspace-bar ${dataMode === 'demo' ? 'workspace-bar-demo' : ''}`} aria-label={t('workspace.dataset')}>
       <div className="workspace-identity"><strong><bdi>{workspace.organizationName}</bdi></strong><span>{templateLabel(workspace.templateId, t)}</span></div>
-      <div className="data-mode-switch" role="group" aria-label={t('workspace.datasetSwitch')}>
+      {!isPublicDemo && <div className="data-mode-switch" role="group" aria-label={t('workspace.datasetSwitch')}>
         <button type="button" aria-pressed={dataMode === 'live'} disabled={locked || busy} onClick={() => void switchMode('live')}><BriefcaseBusiness size={16} /><span>{t('workspace.liveCount', { total: number(liveCount) })}</span></button>
         <button type="button" aria-pressed={dataMode === 'demo'} disabled={locked || busy} onClick={() => void switchMode('demo')} aria-busy={busy}><FlaskConical size={16} /><span>{t('workspace.demo')}</span></button>
-      </div>
+      </div>}
       {dataMode === 'demo' && <span className="demo-label" role="status">{t('workspace.demoData')}</span>}
       {failed && <p role="alert" className="field-error">{t('data.error.malformed')}</p>}
     </section>

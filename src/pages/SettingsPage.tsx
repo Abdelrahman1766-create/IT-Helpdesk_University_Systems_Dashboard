@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { CatalogManager } from '../components/CatalogManager'
 import { createProfessionalDemo } from '../data/professionalDemo'
+import { isPublicDemo } from '../config/publicDemo'
 
 export const SettingsPage = () => {
   const { t, locale } = useLocale()
@@ -36,10 +37,10 @@ export const SettingsPage = () => {
     <AnimatedPage>
       <ConfirmDialog open={confirmReset} title={t('settings.resetDemoTitle')} body={t('settings.resetConfirm')} confirmLabel={t('settings.resetDemo')} onCancel={() => setConfirmReset(false)} onConfirm={() => void restoreDemo()} />
       {loadFailed && <p role="alert" className="field-error">{t('data.error.malformed')}</p>}
-      <section className="workspace-settings">
+      {!isPublicDemo && <section className="workspace-settings">
         <div className="section-heading"><span className="eyebrow">{t('settings.organization')}</span><h2>{t('nav.workspace')}</h2></div>
         <WorkspaceForm />
-      </section>
+      </section>}
       <section className="settings-grid">
         <Card animated className="settings-card">
           <div className="settings-icon">{theme === 'dark' ? <Moon size={22} /> : <Sun size={22} />}</div>
@@ -81,7 +82,7 @@ export const SettingsPage = () => {
         </Card>
       </section>
       <p className="inline-success" role="status">{demoSaved ? t('settings.demoSaved') : ''}</p>
-      <CatalogManager />
+      {!isPublicDemo && <CatalogManager />}
     </AnimatedPage>
   )
 }

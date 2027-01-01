@@ -16,6 +16,7 @@ import { Button } from './Button'
 import { useLocale } from '../hooks/useLocale'
 import { useEffect, useRef } from 'react'
 import { useTicketStore } from '../hooks/useTicketStore'
+import { isPublicDemo } from '../config/publicDemo'
 
 const navItems = [
   { to: '/', label: 'nav.home', icon: Home },
@@ -87,7 +88,7 @@ export const Sidebar = ({ isOpen, onClose, isMobile }: SidebarProps) => {
       </div>
 
       <nav className="sidebar-nav" aria-label={t('nav.main')}>
-        {navItems.map((item) => (
+        {navItems.filter((item) => !isPublicDemo || !['/', '/knowledge', '/monitoring'].includes(item.to)).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

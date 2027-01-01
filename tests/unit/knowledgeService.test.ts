@@ -8,7 +8,7 @@ import { AutomationService } from '../../server/automationService'
 import { analyzeTicket } from '../../server/aiService'
 import { createAiServer } from '../../server/index'
 import { isAiAnalysisResponse } from '../../src/domain/aiAnalysis'
-import { isKnowledgeListResponse, type KnowledgeCreateInput } from '../../src/domain/knowledge'
+import { isKnowledgeListResponse, isKnowledgeSummary, type KnowledgeCreateInput } from '../../src/domain/knowledge'
 import type { AiInput } from '../../src/domain/aiContract'
 
 const dirs: string[] = []
@@ -27,6 +27,13 @@ const article = (overrides: Partial<KnowledgeCreateInput> = {}): KnowledgeCreate
 const fixture = (): AiInput => JSON.parse(readFileSync('docs/examples/ai-input.json', 'utf8')) as AiInput
 
 describe('local lexical knowledge base', () => {
+  it('accepts only a valid knowledge write receipt, never HTML or untrusted extra fields', () => {
+    const summary = { id: '70000000-0000-4000-8000-000000000001', title: 'Monitor guide', language: 'en',
+      templateId: 'it-services', format: 'text', createdAt: '2026-12-30T12:00:00.000Z', length: 42 }
+    expect(isKnowledgeSummary(summary)).toBe(true)
+    expect(isKnowledgeSummary('<!doctype html>')).toBe(false)
+    expect(isKnowledgeSummary({ ...summary, content: 'Private text' })).toBe(false)
+  })
   it('ingests, chunks, persists and deletes bounded documents without touching tickets', () => {
     const { service, path } = setup()
     const saved = service.add(article())
