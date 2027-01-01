@@ -1,0 +1,12 @@
+# Only source files needed for the static public-demo build.
+/*
+!index.html
+!package.json
+!package-lock.json
+!vercel.json
+!vite.config.ts
+!tsconfig.json
+!tsconfig.app.json
+!tsconfig.node.json
+!src
+!public
